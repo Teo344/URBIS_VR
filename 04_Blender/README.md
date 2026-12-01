@@ -9,3 +9,17 @@
 - **Exportación:** FBX en `export/` con *Apply Transform*, *Forward −Z*, *Up Y*. Un archivo por grupo (`LAB`, `MOB`, `INT`, `SEN`).
 - **Fases:** 1) blockout a escala → probar en el visor · 2) modelado final · 3) UV + materiales · 4) exportación.
 - El fuego y el humo **no** se modelan aquí: se hacen con partículas en Unity.
+
+## NPC (personas) – MPFB / MakeHuman
+
+- **Herramienta:** extensión MPFB 2.0.18 + paquete `makehuman_system_assets_cc0` (assets CC0).
+- **Generar:** `scripts/generar_npcs.py` (Scripting → Run Script). Edita ahí fenotipo, ropa y pelo de cada NPC. Variables: `SOLO = "NPC_05_Brigadista"` regenera uno; `EXPORTAR = True` exporta los FBX.
+- **Ajuste del esqueleto:** `detailed_helpers` debe ser **True**; si no, el rig queda genérico y desplazado (rompe Humanoid).
+- **NPC-5 Brigadista:** mujer, overol + chaleco naranja reflectivo + casco (generados por script, ya pesados al esqueleto).
+- **NPC-4 Docente:** modelo *Teacher_Joe* (Sketchfab, CC BY 4.0, crédito en `07_Documentacion/Creditos_Assets.md`). `scripts/preparar_teacher_joe.py` lo importa, escala y riggea en Blender con el mismo esqueleto `mixamo_unity` (Mixamo rechaza este modelo). Requiere `NPC_03` en escena.
+- **NPC-3 + silla de ruedas:** `scripts/preparar_silla_ruedas.py` → `export/MOB_SillaRuedas.fbx` (marco + ruedas traseras con pivote en el eje) y `export/NPC/Anim_Sentado_SillaRuedas.fbx` (pose sentada; en Unity: Humanoid, avatar copiado de NPC_03). Silla de Sketchfab, CC BY 4.0.
+- **Fuente:** `blend/NPC_URBIS.blend` · **Export:** `export/NPC/NPC_XX_*.fbx` (un FBX por NPC, texturas incrustadas).
+- **Esqueleto:** `mixamo_unity` (huesos `mixamorig:*`) → en Unity *Rig → Humanoid*; animaciones de Mixamo "Without Skin" también como Humanoid.
+- **Export FBX:** Armature + Mesh (sin la malla `.body`), Add Leaf Bones **off**, Only Deform Bones **on**, Forward −Z, Up Y, sin animación.
+- **Edad:** usar ≥ 0.45 para adultos (por debajo el cuerpo se ve adolescente).
+- **Presupuesto:** ~30k triángulos por NPC (5 NPC ≈ 150k). Si la escena excede el presupuesto de Quest, optimizar (borrar caras ocultas bajo la ropa / Decimate) o usar LOD.

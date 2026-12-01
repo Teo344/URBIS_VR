@@ -1,0 +1,11 @@
+Model Information:
+* title:	Silla_de_ruedas_modelo
+* source:	https://sketchfab.com/3d-models/silla-de-ruedas-modelo-18bf39cdcab54b139e51d8bdfb00ca3f
+* author:	MrMike23 (https://sketchfab.com/MrMike23)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Silla_de_ruedas_modelo" (https://sketchfab.com/3d-models/silla-de-ruedas-modelo-18bf39cdcab54b139e51d8bdfb00ca3f) by MrMike23 (https://sketchfab.com/MrMike23) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
