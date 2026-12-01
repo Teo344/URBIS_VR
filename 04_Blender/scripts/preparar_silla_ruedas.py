@@ -24,7 +24,18 @@ import os
 import bpy
 from mathutils import Matrix, Vector
 
-RAIZ = r"g:\Otros ordenadores\Mi portátil\MateoCriollo-Drive\Octavo Semestre\Interculturalidad\URBIS_VR\04_Blender"
+def _raiz_04_blender():
+    """Carpeta 04_Blender, calculada desde este script o desde el .blend abierto
+    (blend/NPC_URBIS.blend). Así el proyecto funciona en cualquier ubicación."""
+    f = globals().get("__file__")
+    if f and os.path.isfile(f):
+        return os.path.dirname(os.path.dirname(os.path.abspath(f)))
+    if bpy.data.filepath:
+        return os.path.dirname(os.path.dirname(bpy.data.filepath))
+    raise RuntimeError("Ejecuta el script desde su archivo o guarda el .blend en 04_Blender/blend/")
+
+
+RAIZ = _raiz_04_blender()
 GLTF = os.path.join(RAIZ, "referencias", "silla_de_ruedas_modelo", "scene.gltf")
 NPC = "NPC_03_Companero_Movilidad"
 SILLA = "MOB_SillaRuedas"
@@ -155,8 +166,11 @@ def _limpiar_pose(rig):
 
 
 def exportar(fr, rig):
-    silla_loc = fr.location.copy()
+    # Giro de 180° solo al exportar: en Unity la silla y el NPC miran a +Z (ver exportar_fbx en generar_npcs.py)
+    silla_loc, silla_rot = fr.location.copy(), fr.rotation_euler.z
     fr.location = (0, 0, 0)
+    fr.rotation_euler.z = silla_rot + math.pi
+    bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
     for o in [fr] + list(fr.children):
         o.select_set(True)
@@ -166,9 +180,16 @@ def exportar(fr, rig):
                              apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS',
                              axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE', bake_anim=False)
     fr.location = silla_loc
+    fr.rotation_euler.z = silla_rot
 
-    rig_loc = rig.location.copy()
+    rig_loc, rig_rot = rig.location.copy(), rig.rotation_euler.z
     rig.location = (0, 0, 0)
+    rig.rotation_euler.z = rig_rot + math.pi
+    accion_previa = rig.animation_data.action if rig.animation_data else None
+    if accion_previa is None:                      # permite reexportar sin volver a posar
+        rig.animation_data_create()
+        rig.animation_data.action = bpy.data.actions[ACCION]
+    bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
@@ -184,6 +205,9 @@ def exportar(fr, rig):
                              bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0)
     escena.frame_start, escena.frame_end = rango
     rig.location = rig_loc
+    rig.rotation_euler.z = rig_rot
+    if accion_previa is None:
+        _limpiar_pose(rig)
     return ruta_silla, ruta_anim
 
 

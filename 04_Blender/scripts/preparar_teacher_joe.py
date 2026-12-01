@@ -25,7 +25,18 @@ import os
 import bpy
 from mathutils import Matrix, Vector
 
-RAIZ = r"g:\Otros ordenadores\Mi portátil\MateoCriollo-Drive\Octavo Semestre\Interculturalidad\URBIS_VR\04_Blender"
+def _raiz_04_blender():
+    """Carpeta 04_Blender, calculada desde este script o desde el .blend abierto
+    (blend/NPC_URBIS.blend). Así el proyecto funciona en cualquier ubicación."""
+    f = globals().get("__file__")
+    if f and os.path.isfile(f):
+        return os.path.dirname(os.path.dirname(os.path.abspath(f)))
+    if bpy.data.filepath:
+        return os.path.dirname(os.path.dirname(bpy.data.filepath))
+    raise RuntimeError("Ejecuta el script desde su archivo o guarda el .blend en 04_Blender/blend/")
+
+
+RAIZ = _raiz_04_blender()
 GLTF = os.path.join(RAIZ, "referencias", "teacher_joe", "scene.gltf")
 CARPETA_EXPORT = os.path.join(RAIZ, "export", "NPC")
 RIG_BASE = "NPC_03_Companero_Movilidad"

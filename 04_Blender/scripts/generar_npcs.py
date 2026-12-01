@@ -15,8 +15,23 @@ Fenotipo: MakeHuman solo ofrece mezcla asian/caucasian/african; es una aproximac
 gruesa de la población ecuatoriana (mestiza, indígena, afroecuatoriana, montubia).
 Validar la apariencia con estudiantes de perfiles diversos (ver guion, sección de pendientes).
 """
+import math
 import os
 import bpy
+
+
+def _raiz_04_blender():
+    """Carpeta 04_Blender, calculada desde este script o desde el .blend abierto
+    (blend/NPC_URBIS.blend). Así el proyecto funciona en cualquier ubicación."""
+    f = globals().get("__file__")
+    if f and os.path.isfile(f):
+        return os.path.dirname(os.path.dirname(os.path.abspath(f)))
+    if bpy.data.filepath:
+        return os.path.dirname(os.path.dirname(bpy.data.filepath))
+    raise RuntimeError("Ejecuta el script desde su archivo o guarda el .blend en 04_Blender/blend/")
+
+
+RAIZ = _raiz_04_blender()
 from bl_ext.user_default.mpfb.services.humanservice import HumanService as H
 
 RIG = "mixamo_unity"  # esqueleto compatible con Unity Humanoid y animaciones de Mixamo
@@ -318,7 +333,7 @@ def agregar_casco(rig):
     return ob
 
 
-CARPETA_TEXTURAS = r"g:\Otros ordenadores\Mi portátil\MateoCriollo-Drive\Octavo Semestre\Interculturalidad\URBIS_VR\04_Blender\texturas"
+CARPETA_TEXTURAS = os.path.join(RAIZ, "texturas")
 
 
 def oscurecer_pelo(rig, factor=0.30, saturacion=0.75):
@@ -361,7 +376,13 @@ def exportar_fbx(rig, carpeta):
     os.makedirs(carpeta, exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     loc = rig.location.copy()
+    rot_z = rig.rotation_euler.z
     rig.location = (0, 0, 0)
+    # MakeHuman mira hacia -Y en Blender, lo que en Unity queda mirando a -Z (de espaldas).
+    # Se gira 180° solo durante la exportación para que en Unity mire a +Z (su "adelante").
+    # Ojo: cambiar axis_forward NO sirve; Unity (Bake Axis Conversion) deshace ese cambio.
+    rig.rotation_euler.z = rot_z + math.pi
+    bpy.context.view_layer.update()
     rig.select_set(True)
     for c in rig.children:
         if c.type == 'MESH' and not c.name.endswith('.body'):
@@ -375,6 +396,7 @@ def exportar_fbx(rig, carpeta):
         add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X', bake_anim=False,
         path_mode='COPY', embed_textures=True)
     rig.location = loc
+    rig.rotation_euler.z = rot_z
     return ruta
 
 
@@ -382,7 +404,7 @@ def exportar_fbx(rig, carpeta):
 # EXPORTAR = True exporta además cada NPC a 04_Blender/export/NPC/.
 SOLO = globals().get("SOLO", None)
 EXPORTAR = globals().get("EXPORTAR", False)
-CARPETA_EXPORT = r"g:\Otros ordenadores\Mi portátil\MateoCriollo-Drive\Octavo Semestre\Interculturalidad\URBIS_VR\04_Blender\export\NPC"
+CARPETA_EXPORT = os.path.join(RAIZ, "export", "NPC")
 
 if __name__ == "__main__":
     for i, cfg in enumerate(NPCS):

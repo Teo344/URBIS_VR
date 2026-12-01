@@ -1,0 +1,365 @@
+{
+  "units": "unidades relativas aproximadas, no metros",
+  "coordinates": "x derecha, y abajo en vista superior; Blender X=x*s, Y=-y*s, Z=0",
+  "bounds": [
+    0,
+    0,
+    18,
+    13
+  ],
+  "rooms": [
+    {
+      "id": "A1",
+      "label": "Aula 1",
+      "bounds_xyxy": [
+        0,
+        0,
+        5,
+        4.5
+      ]
+    },
+    {
+      "id": "A2",
+      "label": "Aula 2",
+      "bounds_xyxy": [
+        5,
+        0,
+        10,
+        4.5
+      ]
+    },
+    {
+      "id": "A3",
+      "label": "Aula 3",
+      "bounds_xyxy": [
+        12,
+        0,
+        18,
+        4.5
+      ]
+    },
+    {
+      "id": "O1",
+      "label": "Oficina 1",
+      "bounds_xyxy": [
+        0,
+        4.5,
+        3,
+        7.5
+      ]
+    },
+    {
+      "id": "O2",
+      "label": "Oficina 2",
+      "bounds_xyxy": [
+        9.5,
+        6.1,
+        12.5,
+        7.5
+      ]
+    },
+    {
+      "id": "B1",
+      "label": "Baño",
+      "bounds_xyxy": [
+        14.5,
+        4.5,
+        18,
+        7.5
+      ]
+    },
+    {
+      "id": "A4",
+      "label": "Aula 4",
+      "bounds_xyxy": [
+        0,
+        7.5,
+        5,
+        13
+      ]
+    },
+    {
+      "id": "A5",
+      "label": "Aula 5",
+      "bounds_xyxy": [
+        5,
+        7.5,
+        11.5,
+        13
+      ]
+    },
+    {
+      "id": "A6",
+      "label": "Aula 6",
+      "bounds_xyxy": [
+        11.5,
+        7.5,
+        18,
+        13
+      ]
+    }
+  ],
+  "walls_xyxy": [
+    [
+      0,
+      0,
+      10,
+      0
+    ],
+    [
+      12,
+      0,
+      18,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      13
+    ],
+    [
+      18,
+      0,
+      18,
+      13
+    ],
+    [
+      0,
+      13,
+      18,
+      13
+    ],
+    [
+      5,
+      0,
+      5,
+      4.5
+    ],
+    [
+      10,
+      0,
+      10,
+      4.5
+    ],
+    [
+      12,
+      0,
+      12,
+      4.5
+    ],
+    [
+      0,
+      4.5,
+      3.7,
+      4.5
+    ],
+    [
+      4.7,
+      4.5,
+      5.5,
+      4.5
+    ],
+    [
+      6.8,
+      4.5,
+      10,
+      4.5
+    ],
+    [
+      12,
+      4.5,
+      12.7,
+      4.5
+    ],
+    [
+      14,
+      4.5,
+      18,
+      4.5
+    ],
+    [
+      3,
+      4.5,
+      3,
+      7.5
+    ],
+    [
+      14.5,
+      4.5,
+      14.5,
+      7.5
+    ],
+    [
+      0,
+      7.5,
+      3.7,
+      7.5
+    ],
+    [
+      4.7,
+      7.5,
+      5.7,
+      7.5
+    ],
+    [
+      6.9,
+      7.5,
+      13,
+      7.5
+    ],
+    [
+      14.2,
+      7.5,
+      18,
+      7.5
+    ],
+    [
+      5,
+      7.5,
+      5,
+      13
+    ],
+    [
+      11.5,
+      7.5,
+      11.5,
+      13
+    ],
+    [
+      9.5,
+      7.5,
+      9.5,
+      6.1
+    ],
+    [
+      9.5,
+      6.1,
+      12.5,
+      6.1
+    ],
+    [
+      12.5,
+      6.1,
+      12.5,
+      7.5
+    ]
+  ],
+  "marked_openings": [
+    {
+      "room": "A1",
+      "segment_xyxy": [
+        3.7,
+        4.5,
+        4.7,
+        4.5
+      ]
+    },
+    {
+      "room": "A2",
+      "segment_xyxy": [
+        5.5,
+        4.5,
+        6.8,
+        4.5
+      ]
+    },
+    {
+      "room": "A3",
+      "segment_xyxy": [
+        12.7,
+        4.5,
+        14,
+        4.5
+      ]
+    },
+    {
+      "room": "A4",
+      "segment_xyxy": [
+        3.7,
+        7.5,
+        4.7,
+        7.5
+      ]
+    },
+    {
+      "room": "A5",
+      "segment_xyxy": [
+        5.7,
+        7.5,
+        6.9,
+        7.5
+      ]
+    },
+    {
+      "room": "A6",
+      "segment_xyxy": [
+        13,
+        7.5,
+        14.2,
+        7.5
+      ]
+    }
+  ],
+  "exit_xyxy": [
+    10,
+    0,
+    12,
+    0
+  ],
+  "corridor_polygon": [
+    [
+      3,
+      4.5
+    ],
+    [
+      10,
+      4.5
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      12,
+      4.5
+    ],
+    [
+      14.5,
+      4.5
+    ],
+    [
+      14.5,
+      7.5
+    ],
+    [
+      12.5,
+      7.5
+    ],
+    [
+      12.5,
+      6.1
+    ],
+    [
+      9.5,
+      6.1
+    ],
+    [
+      9.5,
+      7.5
+    ],
+    [
+      3,
+      7.5
+    ]
+  ],
+  "uncertainties": [
+    "Los seis trazos sombreados se interpretan como puertas; no se indica giro.",
+    "No se dibujan accesos de oficinas ni baño: no inventarlos; solicitar confirmación.",
+    "Proporciones estimadas de la cuadrícula y corregidas a líneas ortogonales; sin escala física ni alturas."
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "description": "Plano interior del baño, sin modificar la distribución aprobada. Ambas puertas están alineadas horizontalmente; la segunda ocupa el tramo inferior de la pared divisoria.",
+  "coordinate_system": {
+    "origin": "esquina superior izquierda interior",
+    "x": "derecha",
+    "y": "abajo",
+    "units": "relativas, no metros",
+    "blender_mapping": "X=x*s; Y=-y*s; Z según recurso existente"
+  },
+  "room_bounds": [
+    0,
+    0,
+    1120,
+    565
+  ],
+  "wall_thickness_relative": 28,
+  "walls": [
+    {
+      "id": "superior",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        1120,
+        0
+      ]
+    },
+    {
+      "id": "inferior",
+      "from": [
+        0,
+        565
+      ],
+      "to": [
+        1120,
+        565
+      ]
+    },
+    {
+      "id": "derecha",
+      "from": [
+        1120,
+        0
+      ],
+      "to": [
+        1120,
+        565
+      ]
+    },
+    {
+      "id": "izquierda_superior",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        0,
+        335
+      ]
+    },
+    {
+      "id": "izquierda_inferior",
+      "from": [
+        0,
+        540
+      ],
+      "to": [
+        0,
+        565
+      ]
+    },
+    {
+      "id": "divisoria_superior",
+      "from": [
+        815,
+        0
+      ],
+      "to": [
+        815,
+        335
+      ]
+    },
+    {
+      "id": "divisoria_inferior",
+      "from": [
+        815,
+        540
+      ],
+      "to": [
+        815,
+        565
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "puerta_1",
+      "label": "Puerta 1 - acceso desde pasillo",
+      "opening": [
+        [
+          0,
+          335
+        ],
+        [
+          0,
+          540
+        ]
+      ],
+      "hinge": [
+        0,
+        540
+      ],
+      "open_endpoint": [
+        205,
+        540
+      ],
+      "opens_into": "zona_comun"
+    },
+    {
+      "id": "puerta_2",
+      "label": "Puerta 2 - acceso a la taza",
+      "opening": [
+        [
+          815,
+          335
+        ],
+        [
+          815,
+          540
+        ]
+      ],
+      "hinge": [
+        815,
+        540
+      ],
+      "open_endpoint": [
+        1020,
+        540
+      ],
+      "opens_into": "cabina_taza"
+    }
+  ],
+  "objects": [
+    {
+      "id": "lavamanos",
+      "bounds": [
+        108,
+        0,
+        414,
+        220
+      ],
+      "attached_wall": "superior",
+      "faces": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "urinario",
+      "bounds": [
+        610,
+        0,
+        112,
+        130
+      ],
+      "attached_wall": "superior",
+      "faces": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "taza",
+      "bounds": [
+        905,
+        35,
+        140,
+        205
+      ],
+      "faces": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "extintor",
+      "bounds": [
+        -48,
+        60,
+        48,
+        105
+      ],
+      "attached_wall": "izquierda_superior",
+      "side": "exterior_pasillo",
+      "faces": [
+        -1,
+        0
+      ]
+    }
+  ],
+  "constraints": [
+    "Reutilizar modelos existentes en Blender.",
+    "No mover objetos ni añadir accesos o paredes.",
+    "Lavamanos y urinario pegados a la pared superior.",
+    "Extintor fuera del baño, en la cara hacia el pasillo.",
+    "Puerta 2 en la misma línea vertical de la divisoria, alineada con puerta 1.",
+    "Escala física y alturas no especificadas; usar una escala uniforme.",
+    "Sentido de apertura hacia la derecha según plano; bisagras abajo."
+  ]
+}
