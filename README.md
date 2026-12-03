@@ -1,6 +1,6 @@
 # URBIS VR – Simulador VR inclusivo ante incendios (ESPE)
 
-Grupo GR03 · Desarrollo de Software Aplicado al Dominio de la Interculturalidad · NRC 36851
+Grupo 2 · Desarrollo de Software Aplicado al Dominio de la Interculturalidad · NRC 36907
 Integrantes: Mateo Criollo, Carlos Hernández, Antonio Revilla · Docente: Ing. Fabián Calvopiña
 
 Documento base vigente: `00_Referencia/Entregable_1P_URBIS_VR_GR03.docx` (incendio eléctrico, 8 decisiones, 16 semanas).

@@ -7,6 +7,10 @@ Incluir esta lista en los créditos de la aplicación, el manual de usuario y el
 | Teacher_Joe | NPC-4 Docente | Joe chakrapong | CC BY 4.0 | https://sketchfab.com/3d-models/teacher-joe-c0ec31df2e004e73a3851f060b782a40 |
 | Silla_de_ruedas_modelo | MOB_SillaRuedas (NPC-3) | MrMike23 | CC BY 4.0 | https://sketchfab.com/3d-models/silla-de-ruedas-modelo-18bf39cdcab54b139e51d8bdfb00ca3f |
 | MakeHuman system assets (cuerpos, pieles, ropa, pelo) | NPC-1, NPC-2, NPC-3, NPC-5 | MakeHuman Community | CC0 1.0 | http://www.makehumancommunity.org |
+| Fire Extinguisher Realistic | INT_Extintor_PQS (extintor interactivo) | AK STUDIO ART | Unity Asset Store EULA (no redistribuible; fuera de Git) | https://assetstore.unity.com/packages/3d/props/fire-extinguisher-realistic-230711 |
+| Unity Particle Pack | Llamas, chispas y textura de humo del incendio (FX_Foco_Incendio_Electrico) | Unity Technologies | Unity Asset Store EULA (no redistribuible; fuera de Git) | Asset Store – Unity Particle Pack |
+| Piso del edificio (aulas, pasillo, baños, mobiliario) | LAB_Piso_Edificio y Props | Equipo Grupo 2 (script `build_piso.py`) | Propio | `04_Blender/scripts/build_piso.py` |
+| XR Interaction Toolkit – Starter Assets / Interaction Simulator | Jugador VR y simulador en el editor | Unity Technologies | Unity Companion License | Package Manager (com.unity.xr.interaction.toolkit 3.7.0) |
 | MPFB (MakeHuman Plugin For Blender) | Herramienta de generación (no se distribuye) | Joel Palmius / MakeHuman Community | GPL-3.0 | https://extensions.blender.org/add-ons/mpfb/ |
 
 ## Texto de atribución requerido (CC BY 4.0)

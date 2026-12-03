@@ -216,4 +216,4 @@ Cualquier rama termina en evacuación y en el punto de encuentro (no hay "game o
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
-| 0.1 | 2026-11-09 | Equipo GR03 | Borrador inicial a partir de la Tabla 1 del Entregable 1P |
+| 0.1 | 2026-11-09 | Equipo Grupo 2 | Borrador inicial a partir de la Tabla 1 del Entregable 1P |

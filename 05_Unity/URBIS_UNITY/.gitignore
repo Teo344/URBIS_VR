@@ -28,3 +28,10 @@
 *.unitypackage
 crashlytics-buildid.txt
 sysinfo.txt
+
+# Assets de la Unity Asset Store: su licencia (EULA estándar) no permite redistribuirlos en un repositorio público.
+# Cada integrante los descarga desde Package Manager > My Assets (ver Assets/URBIS/ASSETS_EXTERNOS.md).
+/[Aa]ssets/AK STUDIO ART/
+/[Aa]ssets/AK STUDIO ART.meta
+/[Aa]ssets/UnityTechnologies/
+/[Aa]ssets/UnityTechnologies.meta
