@@ -11,6 +11,10 @@ Incluir esta lista en los créditos de la aplicación, el manual de usuario y el
 | Unity Particle Pack | Llamas, chispas y textura de humo del incendio (FX_Foco_Incendio_Electrico) | Unity Technologies | Unity Asset Store EULA (no redistribuible; fuera de Git) | Asset Store – Unity Particle Pack |
 | Piso del edificio (aulas, pasillo, baños, mobiliario) | LAB_Piso_Edificio y Props | Equipo Grupo 2 (script `build_piso.py`) | Propio | `04_Blender/scripts/build_piso.py` |
 | XR Interaction Toolkit – Starter Assets / Interaction Simulator | Jugador VR y simulador en el editor | Unity Technologies | Unity Companion License | Package Manager (com.unity.xr.interaction.toolkit 3.7.0) |
+| Sonido: fuego crepitando (`storegraphic-crackling-fire-sound-307026.mp3`) | Fuego en bucle (FocoIncendio) | storegraphic | Licencia de contenido de Pixabay | https://pixabay.com/sound-effects/ (id 307026) |
+| Sonido: chispas eléctricas (`freesound_community-electric-sparks-6130.mp3`) | Chisporroteo de la regleta (D1) | freesound_community | Licencia de contenido de Pixabay | https://pixabay.com/sound-effects/ (id 6130) |
+| Sonido: alarma de incendio (`twisted-colossus-fire-alarm-414915.mp3`) | Alarma del edificio, patrón de tres pitidos (AlarmaIncendio) | twisted-colossus | Licencia de contenido de Pixabay | https://pixabay.com/sound-effects/ (id 414915) |
+| Sonido: extintor (`u_g0akwz8ml1-estintor-194493.mp3`) | Descarga del extintor PQS | u_g0akwz8ml1 | Licencia de contenido de Pixabay | https://pixabay.com/sound-effects/ (id 194493) |
 | MPFB (MakeHuman Plugin For Blender) | Herramienta de generación (no se distribuye) | Joel Palmius / MakeHuman Community | GPL-3.0 | https://extensions.blender.org/add-ons/mpfb/ |
 
 ## Texto de atribución requerido (CC BY 4.0)

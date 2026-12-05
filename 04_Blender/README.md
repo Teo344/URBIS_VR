@@ -25,7 +25,7 @@
 - **Optimización Quest:** `scripts/optimizar_npcs.py` agrega Decimate "LOD_VR" (no destructivo) al cuerpo base, zapatos, overol, chaleco y docente, y reexporta los 5 FBX (`blender -b blend/NPC_URBIS.blend --python scripts/optimizar_npcs.py`). 146k → 93k tris. Volver a correrlo después de regenerar un NPC.
 - **Presupuesto:** ~30k triángulos por NPC (5 NPC ≈ 150k). Si la escena excede el presupuesto de Quest, optimizar (borrar caras ocultas bajo la ropa / Decimate) o usar LOD.
 
-## Piso del edificio (aulas + pasillo + baños + salida)
+## Piso del edificio (aulas + pasillo + baños + oficina + salida)
 
 - **Fuente:** `blend/Piso_Edificio.blend`, generado por `scripts/build_piso.py` (⚠ el script hace *factory reset*: córrelo en un Blender vacío, no con otro .blend abierto). `scripts/render_piso.py` genera las vistas en `previews/piso/`.
 - **Plano base:** `referencias/plano_piso/` (unidades relativas, no metros).
@@ -33,3 +33,5 @@
 - **Unity:** `Assets/URBIS/Modelos/Edificio/` · escena `Assets/URBIS/Escenas/Piso_Edificio.unity`. Importador: Rig *None*, sin animación, *Generate Lightmap UVs* on, *Bake Axis Conversion* off (ya viene aplicado).
 - **Optimizado para Quest (30/11/2026):** teclado = 2 cajas (antes 75 teclas), mouse esfera 8×5, patas de silla y botón CPU como cajas, luminaria con 4 lamas. Piso: 213k → 64k tris. Mantener este nivel de detalle en assets repetidos (cada tri se multiplica ×114).
 - **Regenerar:** `LAB_OUT=<carpeta> blender --background --factory-startup --python scripts/build_piso.py` y copiar la salida a `blend/` y `export/Piso/`.
+- **Versión 2 (05/12/2026, equipo):** agrega la oficina del laboratorio (tabiques de vidrio, archivador, gabinete, impresora) y la puerta de salida de vidrio con exterior. Se fusionó con la optimización anterior (`git merge-file`), sin conflictos: 82 854 tris. **Si el equipo vuelve a editar `build_piso.py`, partir de la versión de este repositorio** (la que tiene la optimización), no de una copia antigua.
+- **En Unity tras regenerar:** el FBX se reemplaza con el mismo nombre y la escena conserva colliders, teletransporte y objetos colocados. Solo los objetos nuevos necesitan colisión/estático/teletransporte, y hay que volver a hornear luz y oclusión.

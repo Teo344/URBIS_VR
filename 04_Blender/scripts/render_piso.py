@@ -11,8 +11,8 @@ if mode == "top":
     for o in bpy.data.objects:
         if any(c in o.users_collection for c in techo) or o.name in ("Pasillo_Techo", "Bano_Techo") or o.name.startswith("Pasillo_Luminaria"):
             o.hide_render = True
-        if o.name == "Reservado_Oficinas_Bano":
-            o.hide_render = False
+        if o.name in ("Oficina_Techo", "Oficina_Luminaria"):
+            o.hide_render = True
     # techo de zonas reservadas: dejarlo (se ven grises cerradas)
     cam = sc.camera
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = 25.0
@@ -42,6 +42,28 @@ elif mode == "bano_interior":
     d = Vector((20.4, 10.5, 0.6)) - cam.location
     cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     sc.render.resolution_x, sc.render.resolution_y = 1280, 720
+elif mode in ("oficina", "oficina_puerta", "salida", "oficina_planta"):
+    from mathutils import Vector
+    cams = {   # (ubicación, punto al que mira, lente)
+        "oficina":        ((11.10, 10.05, 1.60), (14.20, 7.60, 1.15), 16),   # como la foto del mostrador
+        "oficina_puerta": ((10.20, 7.30, 1.55), (13.40, 7.30, 1.25), 18),    # de frente a la puerta
+        "salida":         ((14.56, 12.20, 1.60), (14.56, 17.21, 1.30), 18),  # pasillo hacia la puerta de salida
+    }
+    if mode == "oficina_planta":
+        for o in bpy.data.objects:
+            if o.name in ("Oficina_Techo", "Oficina_Luminaria", "Pasillo_Techo") or o.name.startswith("Pasillo_Luminaria"):
+                o.hide_render = True
+        cam = sc.camera
+        cam.data.type = 'ORTHO'; cam.data.ortho_scale = 6.0
+        cam.location = (14.5, 8.0, 3.5); cam.rotation_euler = (0, 0, 0)
+        sc.render.resolution_x, sc.render.resolution_y = 1200, 900
+        sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.5
+    else:
+        loc, tgt, lens = cams[mode]
+        cam = sc.camera; cam.data.lens = lens
+        cam.location = loc
+        cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.resolution_x, sc.render.resolution_y = (960, 1280) if mode != "oficina" else (1280, 960)
 else:
     sc.render.resolution_x, sc.render.resolution_y = 1280, 720
 sc.render.filepath = os.path.join(OUT, f"preview_piso_{mode}.png")

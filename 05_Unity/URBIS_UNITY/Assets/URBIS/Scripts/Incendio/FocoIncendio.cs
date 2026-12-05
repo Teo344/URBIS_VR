@@ -32,6 +32,14 @@ namespace URBIS.Incendio
         public Light luz;
         public float luzMaxima = 2.5f;
 
+        [Header("Sonido (3D, sale del foco)")]
+        [Tooltip("Crepitar del fuego en bucle. Sube con la intensidad desde la llama pequeña.")]
+        public AudioSource sonidoFuego;
+        [Tooltip("Chisporroteo eléctrico de la regleta en bucle. Fuerte al inicio (D1) y se apaga cuando el fuego ya es grande.")]
+        public AudioSource sonidoChispas;
+        [Range(0, 1)] public float volumenFuegoMax = 1f;
+        [Range(0, 1)] public float volumenChispasMax = 0.8f;
+
         [Header("Comportamiento")]
         [Range(0, 1)] public float intensidad;
         [Tooltip("Cuánto sube la intensidad por segundo cuando nadie lo combate (0.02 ≈ 50 s de humo a fuego grande).")]
@@ -124,6 +132,13 @@ namespace URBIS.Incendio
                 else if (!visible && c.sistema.isPlaying) c.sistema.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
 
+            // Chispas: aparecen con el humo, máximas en la llama pequeña y se pierden bajo el ruido del fuego grande.
+            float chispas = activo ? Mathf.InverseLerp(0f, 0.1f, intensidad) * (1f - Mathf.InverseLerp(0.45f, 0.8f, intensidad)) : 0f;
+            AjustarSonido(sonidoChispas, chispas * volumenChispasMax, 1f);
+            // Fuego: desde la llama pequeña hasta el máximo; un poco más grave cuando es grande (suena más "pesado").
+            float fuego = activo ? Mathf.InverseLerp(0.12f, 1f, intensidad) : 0f;
+            AjustarSonido(sonidoFuego, Mathf.Lerp(0.15f, 1f, fuego) * volumenFuegoMax * (fuego > 0 ? 1 : 0), Mathf.Lerp(1.05f, 0.9f, fuego));
+
             if (luz != null)
             {
                 float llama = activo ? Mathf.InverseLerp(0.15f, 1f, intensidad) : 0f;
@@ -131,6 +146,16 @@ namespace URBIS.Incendio
                 luz.intensity = luzMaxima * llama * parpadeo;
                 luz.enabled = luz.intensity > 0.01f;
             }
+        }
+
+        static void AjustarSonido(AudioSource fuente, float volumen, float tono)
+        {
+            if (fuente == null) return;
+            // transición suave para que no haya saltos de volumen al cambiar de etapa
+            fuente.volume = Mathf.MoveTowards(fuente.volume, volumen, Time.deltaTime * 0.8f);
+            fuente.pitch = tono;
+            if (fuente.volume > 0.001f && !fuente.isPlaying) fuente.Play();
+            else if (fuente.volume <= 0.001f && volumen <= 0f && fuente.isPlaying) fuente.Stop();
         }
     }
 }
