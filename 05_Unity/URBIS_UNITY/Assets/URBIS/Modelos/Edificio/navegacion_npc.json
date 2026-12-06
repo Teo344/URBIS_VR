@@ -1,0 +1,1021 @@
+{
+  "sistema": "Coordenadas de Blender en metros: X = este, Y = norte, Z = arriba. Los mismos puntos están como objetos vacíos (Empty) en el FBX/GLB, colección 'Navegacion NPC', con el mismo nombre.",
+  "escala_plano_m_por_px": 0.026,
+  "nodos": {
+    "Nav_Bano_Hombres_Puerta_Interior": {
+      "x": 23.6,
+      "y": 10.419,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bano_Hombres_Puerta_Pasillo": {
+      "x": 22.0,
+      "y": 10.419,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bano_Mujeres_Puerta_Interior": {
+      "x": 23.6,
+      "y": 9.419,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bano_Mujeres_Puerta_Pasillo": {
+      "x": 22.0,
+      "y": 9.419,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bodega_1_Puerta_Interior": {
+      "x": 6.096,
+      "y": 10.47,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bodega_1_Puerta_Pasillo": {
+      "x": 6.096,
+      "y": 8.87,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bodega_2_Puerta_Interior": {
+      "x": 7.346,
+      "y": 10.47,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Bodega_2_Puerta_Pasillo": {
+      "x": 7.346,
+      "y": 8.87,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G401_Frente_Docente": {
+      "x": 19.257,
+      "y": 14.82,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G401_Pasillo_Central": {
+      "x": 21.567,
+      "y": 14.82,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G401_Puerta_Interior": {
+      "x": 18.396,
+      "y": 12.68,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G401_Puerta_Pasillo": {
+      "x": 18.396,
+      "y": 11.08,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G402_Frente_Docente": {
+      "x": 22.425,
+      "y": 6.405,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G402_Pasillo_Central": {
+      "x": 22.425,
+      "y": 3.965,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G402_Puerta_Interior": {
+      "x": 19.826,
+      "y": 7.08,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G402_Puerta_Pasillo": {
+      "x": 19.826,
+      "y": 8.68,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G403_Frente_Docente": {
+      "x": 16.185,
+      "y": 6.405,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G403_Pasillo_Central": {
+      "x": 16.185,
+      "y": 3.965,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G403_Puerta_Interior": {
+      "x": 18.576,
+      "y": 7.08,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G403_Puerta_Pasillo": {
+      "x": 18.576,
+      "y": 8.68,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G404_Frente_Docente": {
+      "x": 9.88,
+      "y": 6.405,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G404_Pasillo_Central": {
+      "x": 9.88,
+      "y": 3.965,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G404_Puerta_Interior": {
+      "x": 7.216,
+      "y": 7.08,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G404_Puerta_Pasillo": {
+      "x": 7.216,
+      "y": 8.68,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G405_Frente_Docente": {
+      "x": 3.315,
+      "y": 6.405,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G405_Pasillo_Central": {
+      "x": 3.315,
+      "y": 3.965,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G405_Puerta_Interior": {
+      "x": 5.966,
+      "y": 7.08,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G405_Puerta_Pasillo": {
+      "x": 5.966,
+      "y": 8.68,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G406_Frente_Docente": {
+      "x": 13.035,
+      "y": 14.82,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G406_Pasillo_Central": {
+      "x": 10.725,
+      "y": 14.82,
+      "z": 0.0,
+      "tipo": "aula"
+    },
+    "Nav_G406_Puerta_Interior": {
+      "x": 13.896,
+      "y": 12.68,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_G406_Puerta_Pasillo": {
+      "x": 13.896,
+      "y": 11.08,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Hall_Este_Mid": {
+      "x": 27.89,
+      "y": 29.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_NE_Esquina": {
+      "x": 27.89,
+      "y": 38.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_NO_Esquina": {
+      "x": 9.89,
+      "y": 39.21,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_NO_Salida": {
+      "x": 5.09,
+      "y": 39.21,
+      "z": 0.0,
+      "tipo": "salida"
+    },
+    "Nav_Hall_Norte_H400": {
+      "x": 21.634,
+      "y": 38.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_Norte_Mid": {
+      "x": 15.134,
+      "y": 38.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_Oeste_Mid": {
+      "x": 9.89,
+      "y": 29.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_SE_Esquina": {
+      "x": 27.89,
+      "y": 20.41,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_SE_Salida": {
+      "x": 32.69,
+      "y": 20.41,
+      "z": 0.0,
+      "tipo": "salida"
+    },
+    "Nav_Hall_SO_Esquina": {
+      "x": 9.89,
+      "y": 20.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_Sur_G400": {
+      "x": 16.146,
+      "y": 20.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Hall_Sur_Mid": {
+      "x": 22.646,
+      "y": 20.81,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Isla_Mostrador_Exterior": {
+      "x": 14.8,
+      "y": 10.707,
+      "z": 0.0,
+      "tipo": "punto_interes"
+    },
+    "Nav_Isla_Puerta_Interior": {
+      "x": 13.785,
+      "y": 8.493,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Isla_Puerta_Pasillo": {
+      "x": 12.485,
+      "y": 8.493,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Oficina_Monster_Puerta_Interior": {
+      "x": 1.88,
+      "y": 8.854,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Oficina_Monster_Puerta_Pasillo": {
+      "x": 3.48,
+      "y": 8.854,
+      "z": 0.0,
+      "tipo": "puerta"
+    },
+    "Nav_Pasillo_01": {
+      "x": 3.887,
+      "y": 8.775,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_02": {
+      "x": 6.097,
+      "y": 8.775,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_03": {
+      "x": 9.217,
+      "y": 8.775,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_04": {
+      "x": 11.999,
+      "y": 9.789,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_05": {
+      "x": 13.897,
+      "y": 10.907,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_06": {
+      "x": 16.146,
+      "y": 10.907,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_07": {
+      "x": 18.161,
+      "y": 10.309,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_08": {
+      "x": 20.397,
+      "y": 9.789,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_09": {
+      "x": 21.463,
+      "y": 11.245,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_10": {
+      "x": 21.463,
+      "y": 8.437,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Pasillo_11": {
+      "x": 22.217,
+      "y": 9.789,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Salida_01": {
+      "x": 16.146,
+      "y": 13.429,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Salida_02": {
+      "x": 16.146,
+      "y": 16.029,
+      "z": 0.0,
+      "tipo": "pasillo"
+    },
+    "Nav_Salida_Exterior": {
+      "x": 16.146,
+      "y": 18.885,
+      "z": 0.0,
+      "tipo": "salida"
+    },
+    "Nav_Salida_Puerta": {
+      "x": 16.146,
+      "y": 17.329,
+      "z": 0.0,
+      "tipo": "pasillo"
+    }
+  },
+  "aristas": [
+    [
+      "Nav_Bano_Hombres_Puerta_Interior",
+      "Nav_Bano_Hombres_Puerta_Pasillo"
+    ],
+    [
+      "Nav_Bano_Hombres_Puerta_Pasillo",
+      "Nav_Pasillo_11"
+    ],
+    [
+      "Nav_Bano_Mujeres_Puerta_Interior",
+      "Nav_Bano_Mujeres_Puerta_Pasillo"
+    ],
+    [
+      "Nav_Bano_Mujeres_Puerta_Pasillo",
+      "Nav_Pasillo_11"
+    ],
+    [
+      "Nav_Bodega_1_Puerta_Interior",
+      "Nav_Bodega_1_Puerta_Pasillo"
+    ],
+    [
+      "Nav_Bodega_1_Puerta_Pasillo",
+      "Nav_Pasillo_02"
+    ],
+    [
+      "Nav_Bodega_2_Puerta_Interior",
+      "Nav_Bodega_2_Puerta_Pasillo"
+    ],
+    [
+      "Nav_Bodega_2_Puerta_Pasillo",
+      "Nav_Pasillo_02"
+    ],
+    [
+      "Nav_G401_Frente_Docente",
+      "Nav_G401_Pasillo_Central"
+    ],
+    [
+      "Nav_G401_Frente_Docente",
+      "Nav_G401_Puerta_Interior"
+    ],
+    [
+      "Nav_G401_Puerta_Interior",
+      "Nav_G401_Puerta_Pasillo"
+    ],
+    [
+      "Nav_G401_Puerta_Pasillo",
+      "Nav_Pasillo_07"
+    ],
+    [
+      "Nav_G402_Frente_Docente",
+      "Nav_G402_Pasillo_Central"
+    ],
+    [
+      "Nav_G402_Frente_Docente",
+      "Nav_G402_Puerta_Interior"
+    ],
+    [
+      "Nav_G402_Puerta_Interior",
+      "Nav_G402_Puerta_Pasillo"
+    ],
+    [
+      "Nav_G402_Puerta_Pasillo",
+      "Nav_Pasillo_08"
+    ],
+    [
+      "Nav_G403_Frente_Docente",
+      "Nav_G403_Pasillo_Central"
+    ],
+    [
+      "Nav_G403_Frente_Docente",
+      "Nav_G403_Puerta_Interior"
+    ],
+    [
+      "Nav_G403_Puerta_Interior",
+      "Nav_G403_Puerta_Pasillo"
+    ],
+    [
+      "Nav_G403_Puerta_Pasillo",
+      "Nav_Pasillo_07"
+    ],
+    [
+      "Nav_G404_Frente_Docente",
+      "Nav_G404_Pasillo_Central"
+    ],
+    [
+      "Nav_G404_Frente_Docente",
+      "Nav_G404_Puerta_Interior"
+    ],
+    [
+      "Nav_G404_Puerta_Interior",
+      "Nav_G404_Puerta_Pasillo"
+    ],
+    [
+      "Nav_G404_Puerta_Pasillo",
+      "Nav_Pasillo_02"
+    ],
+    [
+      "Nav_G405_Frente_Docente",
+      "Nav_G405_Pasillo_Central"
+    ],
+    [
+      "Nav_G405_Frente_Docente",
+      "Nav_G405_Puerta_Interior"
+    ],
+    [
+      "Nav_G405_Puerta_Interior",
+      "Nav_G405_Puerta_Pasillo"
+    ],
+    [
+      "Nav_G405_Puerta_Pasillo",
+      "Nav_Pasillo_02"
+    ],
+    [
+      "Nav_G406_Frente_Docente",
+      "Nav_G406_Pasillo_Central"
+    ],
+    [
+      "Nav_G406_Frente_Docente",
+      "Nav_G406_Puerta_Interior"
+    ],
+    [
+      "Nav_G406_Puerta_Interior",
+      "Nav_G406_Puerta_Pasillo"
+    ],
+    [
+      "Nav_G406_Puerta_Pasillo",
+      "Nav_Pasillo_05"
+    ],
+    [
+      "Nav_Hall_Este_Mid",
+      "Nav_Hall_NE_Esquina"
+    ],
+    [
+      "Nav_Hall_Este_Mid",
+      "Nav_Hall_SE_Esquina"
+    ],
+    [
+      "Nav_Hall_NE_Esquina",
+      "Nav_Hall_Norte_H400"
+    ],
+    [
+      "Nav_Hall_NO_Esquina",
+      "Nav_Hall_NO_Salida"
+    ],
+    [
+      "Nav_Hall_NO_Esquina",
+      "Nav_Hall_Norte_Mid"
+    ],
+    [
+      "Nav_Hall_NO_Esquina",
+      "Nav_Hall_Oeste_Mid"
+    ],
+    [
+      "Nav_Hall_Norte_H400",
+      "Nav_Hall_Norte_Mid"
+    ],
+    [
+      "Nav_Hall_Oeste_Mid",
+      "Nav_Hall_SO_Esquina"
+    ],
+    [
+      "Nav_Hall_SE_Esquina",
+      "Nav_Hall_SE_Salida"
+    ],
+    [
+      "Nav_Hall_SE_Esquina",
+      "Nav_Hall_Sur_Mid"
+    ],
+    [
+      "Nav_Hall_SO_Esquina",
+      "Nav_Hall_Sur_G400"
+    ],
+    [
+      "Nav_Hall_Sur_G400",
+      "Nav_Hall_Sur_Mid"
+    ],
+    [
+      "Nav_Hall_Sur_G400",
+      "Nav_Salida_Exterior"
+    ],
+    [
+      "Nav_Isla_Mostrador_Exterior",
+      "Nav_Pasillo_05"
+    ],
+    [
+      "Nav_Isla_Puerta_Interior",
+      "Nav_Isla_Puerta_Pasillo"
+    ],
+    [
+      "Nav_Isla_Puerta_Pasillo",
+      "Nav_Pasillo_04"
+    ],
+    [
+      "Nav_Oficina_Monster_Puerta_Interior",
+      "Nav_Oficina_Monster_Puerta_Pasillo"
+    ],
+    [
+      "Nav_Oficina_Monster_Puerta_Pasillo",
+      "Nav_Pasillo_01"
+    ],
+    [
+      "Nav_Pasillo_01",
+      "Nav_Pasillo_02"
+    ],
+    [
+      "Nav_Pasillo_02",
+      "Nav_Pasillo_03"
+    ],
+    [
+      "Nav_Pasillo_03",
+      "Nav_Pasillo_04"
+    ],
+    [
+      "Nav_Pasillo_04",
+      "Nav_Pasillo_05"
+    ],
+    [
+      "Nav_Pasillo_05",
+      "Nav_Pasillo_06"
+    ],
+    [
+      "Nav_Pasillo_06",
+      "Nav_Pasillo_07"
+    ],
+    [
+      "Nav_Pasillo_06",
+      "Nav_Salida_01"
+    ],
+    [
+      "Nav_Pasillo_07",
+      "Nav_Pasillo_08"
+    ],
+    [
+      "Nav_Pasillo_08",
+      "Nav_Pasillo_09"
+    ],
+    [
+      "Nav_Pasillo_08",
+      "Nav_Pasillo_10"
+    ],
+    [
+      "Nav_Pasillo_09",
+      "Nav_Pasillo_11"
+    ],
+    [
+      "Nav_Pasillo_10",
+      "Nav_Pasillo_11"
+    ],
+    [
+      "Nav_Salida_01",
+      "Nav_Salida_02"
+    ],
+    [
+      "Nav_Salida_02",
+      "Nav_Salida_Puerta"
+    ],
+    [
+      "Nav_Salida_Exterior",
+      "Nav_Salida_Puerta"
+    ]
+  ],
+  "evacuacion_siguiente_nodo": {
+    "Nav_Bano_Hombres_Puerta_Interior": "Nav_Bano_Hombres_Puerta_Pasillo",
+    "Nav_Bano_Hombres_Puerta_Pasillo": "Nav_Pasillo_11",
+    "Nav_Bano_Mujeres_Puerta_Interior": "Nav_Bano_Mujeres_Puerta_Pasillo",
+    "Nav_Bano_Mujeres_Puerta_Pasillo": "Nav_Pasillo_11",
+    "Nav_Bodega_1_Puerta_Interior": "Nav_Bodega_1_Puerta_Pasillo",
+    "Nav_Bodega_1_Puerta_Pasillo": "Nav_Pasillo_02",
+    "Nav_Bodega_2_Puerta_Interior": "Nav_Bodega_2_Puerta_Pasillo",
+    "Nav_Bodega_2_Puerta_Pasillo": "Nav_Pasillo_02",
+    "Nav_G401_Frente_Docente": "Nav_G401_Puerta_Interior",
+    "Nav_G401_Pasillo_Central": "Nav_G401_Frente_Docente",
+    "Nav_G401_Puerta_Interior": "Nav_G401_Puerta_Pasillo",
+    "Nav_G401_Puerta_Pasillo": "Nav_Pasillo_07",
+    "Nav_G402_Frente_Docente": "Nav_G402_Puerta_Interior",
+    "Nav_G402_Pasillo_Central": "Nav_G402_Frente_Docente",
+    "Nav_G402_Puerta_Interior": "Nav_G402_Puerta_Pasillo",
+    "Nav_G402_Puerta_Pasillo": "Nav_Pasillo_08",
+    "Nav_G403_Frente_Docente": "Nav_G403_Puerta_Interior",
+    "Nav_G403_Pasillo_Central": "Nav_G403_Frente_Docente",
+    "Nav_G403_Puerta_Interior": "Nav_G403_Puerta_Pasillo",
+    "Nav_G403_Puerta_Pasillo": "Nav_Pasillo_07",
+    "Nav_G404_Frente_Docente": "Nav_G404_Puerta_Interior",
+    "Nav_G404_Pasillo_Central": "Nav_G404_Frente_Docente",
+    "Nav_G404_Puerta_Interior": "Nav_G404_Puerta_Pasillo",
+    "Nav_G404_Puerta_Pasillo": "Nav_Pasillo_02",
+    "Nav_G405_Frente_Docente": "Nav_G405_Puerta_Interior",
+    "Nav_G405_Pasillo_Central": "Nav_G405_Frente_Docente",
+    "Nav_G405_Puerta_Interior": "Nav_G405_Puerta_Pasillo",
+    "Nav_G405_Puerta_Pasillo": "Nav_Pasillo_02",
+    "Nav_G406_Frente_Docente": "Nav_G406_Puerta_Interior",
+    "Nav_G406_Pasillo_Central": "Nav_G406_Frente_Docente",
+    "Nav_G406_Puerta_Interior": "Nav_G406_Puerta_Pasillo",
+    "Nav_G406_Puerta_Pasillo": "Nav_Pasillo_05",
+    "Nav_Hall_Este_Mid": "Nav_Hall_SE_Esquina",
+    "Nav_Hall_NE_Esquina": "Nav_Hall_Este_Mid",
+    "Nav_Hall_NO_Esquina": "Nav_Hall_NO_Salida",
+    "Nav_Hall_NO_Salida": null,
+    "Nav_Hall_Norte_H400": "Nav_Hall_Norte_Mid",
+    "Nav_Hall_Norte_Mid": "Nav_Hall_NO_Esquina",
+    "Nav_Hall_Oeste_Mid": "Nav_Hall_NO_Esquina",
+    "Nav_Hall_SE_Esquina": "Nav_Hall_SE_Salida",
+    "Nav_Hall_SE_Salida": null,
+    "Nav_Hall_SO_Esquina": "Nav_Hall_Oeste_Mid",
+    "Nav_Hall_Sur_G400": "Nav_Hall_Sur_Mid",
+    "Nav_Hall_Sur_Mid": "Nav_Hall_SE_Esquina",
+    "Nav_Isla_Mostrador_Exterior": "Nav_Pasillo_05",
+    "Nav_Isla_Puerta_Interior": "Nav_Isla_Puerta_Pasillo",
+    "Nav_Isla_Puerta_Pasillo": "Nav_Pasillo_04",
+    "Nav_Oficina_Monster_Puerta_Interior": "Nav_Oficina_Monster_Puerta_Pasillo",
+    "Nav_Oficina_Monster_Puerta_Pasillo": "Nav_Pasillo_01",
+    "Nav_Pasillo_01": "Nav_Pasillo_02",
+    "Nav_Pasillo_02": "Nav_Pasillo_03",
+    "Nav_Pasillo_03": "Nav_Pasillo_04",
+    "Nav_Pasillo_04": "Nav_Pasillo_05",
+    "Nav_Pasillo_05": "Nav_Pasillo_06",
+    "Nav_Pasillo_06": "Nav_Salida_01",
+    "Nav_Pasillo_07": "Nav_Pasillo_06",
+    "Nav_Pasillo_08": "Nav_Pasillo_07",
+    "Nav_Pasillo_09": "Nav_Pasillo_08",
+    "Nav_Pasillo_10": "Nav_Pasillo_08",
+    "Nav_Pasillo_11": "Nav_Pasillo_10",
+    "Nav_Salida_01": "Nav_Salida_02",
+    "Nav_Salida_02": "Nav_Salida_Puerta",
+    "Nav_Salida_Exterior": "Nav_Hall_Sur_G400",
+    "Nav_Salida_Puerta": "Nav_Salida_Exterior"
+  },
+  "espacios": [
+    {
+      "id": "G405",
+      "tipo": "aula",
+      "interior_m": [
+        0.075,
+        0.075,
+        6.555,
+        7.855
+      ],
+      "puerta": "Nav_G405_Puerta_Pasillo",
+      "filas": 4,
+      "puestos": 24
+    },
+    {
+      "id": "G404",
+      "tipo": "aula",
+      "interior_m": [
+        6.705,
+        0.075,
+        13.055,
+        7.855
+      ],
+      "puerta": "Nav_G404_Puerta_Pasillo",
+      "filas": 4,
+      "puestos": 24
+    },
+    {
+      "id": "G403",
+      "tipo": "aula",
+      "interior_m": [
+        13.205,
+        0.075,
+        19.165,
+        7.855
+      ],
+      "puerta": "Nav_G403_Puerta_Pasillo",
+      "filas": 4,
+      "puestos": 24
+    },
+    {
+      "id": "G402",
+      "tipo": "aula",
+      "interior_m": [
+        19.315,
+        0.075,
+        25.535,
+        7.855
+      ],
+      "puerta": "Nav_G402_Puerta_Pasillo",
+      "filas": 4,
+      "puestos": 24
+    },
+    {
+      "id": "G406",
+      "tipo": "aula",
+      "interior_m": [
+        6.965,
+        11.905,
+        14.485,
+        17.735
+      ],
+      "puerta": "Nav_G406_Puerta_Pasillo",
+      "filas": 4,
+      "puestos": 24
+    },
+    {
+      "id": "G401",
+      "tipo": "aula",
+      "interior_m": [
+        17.807,
+        11.905,
+        25.327,
+        17.735
+      ],
+      "puerta": "Nav_G401_Puerta_Pasillo",
+      "filas": 4,
+      "puestos": 24
+    },
+    {
+      "id": "Oficina_Monster",
+      "tipo": "oficina",
+      "puerta": "Nav_Oficina_Monster_Puerta_Pasillo"
+    },
+    {
+      "id": "Bodega_1",
+      "tipo": "bodega",
+      "puerta": "Nav_Bodega_1_Puerta_Pasillo"
+    },
+    {
+      "id": "Bodega_2",
+      "tipo": "bodega",
+      "puerta": "Nav_Bodega_2_Puerta_Pasillo"
+    },
+    {
+      "id": "Bano_Hombres",
+      "tipo": "bano",
+      "puerta": "Nav_Bano_Hombres_Puerta_Pasillo"
+    },
+    {
+      "id": "Bano_Mujeres",
+      "tipo": "bano",
+      "puerta": "Nav_Bano_Mujeres_Puerta_Pasillo"
+    },
+    {
+      "id": "Isla_Oficina_Lab",
+      "tipo": "oficina",
+      "interior_m": [
+        13.195,
+        8.005,
+        17.069,
+        9.997
+      ],
+      "puerta": "Nav_Isla_Puerta_Pasillo",
+      "mostrador": "Nav_Isla_Mostrador_Exterior"
+    }
+  ],
+  "spawn_npc": [
+    "NPC_Spawn_01",
+    "NPC_Spawn_02"
+  ],
+  "flechas_evacuacion": [
+    {
+      "nombre": "Flecha_Evacuacion_01",
+      "x": 5.161,
+      "y": 8.749,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Evacuacion_02",
+      "x": 9.971,
+      "y": 8.749,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Evacuacion_03",
+      "x": 13.091,
+      "y": 10.907,
+      "rumbo_deg": 45
+    },
+    {
+      "nombre": "Flecha_Evacuacion_04",
+      "x": 14.521,
+      "y": 11.089,
+      "rumbo_deg": 45
+    },
+    {
+      "nombre": "Flecha_Evacuacion_05",
+      "x": 18.681,
+      "y": 10.049,
+      "rumbo_deg": 315
+    },
+    {
+      "nombre": "Flecha_Evacuacion_06",
+      "x": 20.241,
+      "y": 8.749,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Evacuacion_07",
+      "x": 20.241,
+      "y": 11.011,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Evacuacion_08",
+      "x": 16.861,
+      "y": 12.779,
+      "rumbo_deg": 0
+    },
+    {
+      "nombre": "Flecha_Evacuacion_09",
+      "x": 16.861,
+      "y": 13.949,
+      "rumbo_deg": 0
+    },
+    {
+      "nombre": "Flecha_Evacuacion_10",
+      "x": 16.861,
+      "y": 15.119,
+      "rumbo_deg": 0
+    },
+    {
+      "nombre": "Flecha_Hall_01",
+      "x": 16.146,
+      "y": 19.01,
+      "rumbo_deg": 0
+    },
+    {
+      "nombre": "Flecha_Hall_02",
+      "x": 16.596,
+      "y": 20.41,
+      "rumbo_deg": 45
+    },
+    {
+      "nombre": "Flecha_Hall_03",
+      "x": 17.996,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_04",
+      "x": 19.746,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_05",
+      "x": 21.496,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_06",
+      "x": 23.246,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_07",
+      "x": 24.996,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_08",
+      "x": 26.746,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_09",
+      "x": 28.496,
+      "y": 20.71,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_10",
+      "x": 30.24,
+      "y": 20.41,
+      "rumbo_deg": 90
+    },
+    {
+      "nombre": "Flecha_Hall_11",
+      "x": 21.634,
+      "y": 40.61,
+      "rumbo_deg": 180
+    },
+    {
+      "nombre": "Flecha_Hall_12",
+      "x": 21.184,
+      "y": 39.21,
+      "rumbo_deg": 225
+    },
+    {
+      "nombre": "Flecha_Hall_13",
+      "x": 19.784,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_14",
+      "x": 18.034,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_15",
+      "x": 16.284,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_16",
+      "x": 14.534,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_17",
+      "x": 12.784,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_18",
+      "x": 11.034,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_19",
+      "x": 9.284,
+      "y": 38.91,
+      "rumbo_deg": 270
+    },
+    {
+      "nombre": "Flecha_Hall_20",
+      "x": 7.54,
+      "y": 39.21,
+      "rumbo_deg": 270
+    }
+  ]
+}

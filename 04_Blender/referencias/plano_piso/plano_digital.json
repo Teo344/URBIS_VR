@@ -1,0 +1,435 @@
+{
+  "meta": {
+    "title": "Plano digital del piso de aulas",
+    "source": "Dibujo a mano alzada, render y fotos del usuario",
+    "scale": "proporciones relativas del dibujo, no medidas reales"
+  },
+  "coordinate_system": {
+    "units": "px",
+    "origin": "esquina superior izquierda",
+    "x": "derecha",
+    "y": "abajo",
+    "canvas": {
+      "w": 1400,
+      "h": 920
+    },
+    "heading_deg": "0 = norte (arriba), sentido horario"
+  },
+  "spaces": [
+    {
+      "id": "pasillo",
+      "label": null,
+      "type": "circulacion",
+      "bounds": {
+        "x": 64,
+        "y": 360,
+        "w": 988,
+        "h": 153
+      }
+    },
+    {
+      "id": "G405",
+      "label": "G405",
+      "type": "aula",
+      "bounds": {
+        "x": 64,
+        "y": 510,
+        "w": 258,
+        "h": 308
+      }
+    },
+    {
+      "id": "G404",
+      "label": "G404",
+      "type": "aula",
+      "bounds": {
+        "x": 319,
+        "y": 510,
+        "w": 253,
+        "h": 308
+      }
+    },
+    {
+      "id": "G403",
+      "label": "G403",
+      "type": "aula",
+      "bounds": {
+        "x": 569,
+        "y": 510,
+        "w": 238,
+        "h": 308
+      }
+    },
+    {
+      "id": "G402",
+      "label": "G402",
+      "type": "aula",
+      "bounds": {
+        "x": 804,
+        "y": 510,
+        "w": 248,
+        "h": 308
+      }
+    },
+    {
+      "id": "G406",
+      "label": "G406",
+      "type": "aula",
+      "bounds": {
+        "x": 329,
+        "y": 130,
+        "w": 298,
+        "h": 233
+      }
+    },
+    {
+      "id": "G401",
+      "label": "G401",
+      "type": "aula",
+      "bounds": {
+        "x": 746,
+        "y": 130,
+        "w": 298,
+        "h": 233
+      }
+    },
+    {
+      "id": "salida_piso",
+      "label": "Salida del piso",
+      "type": "salida",
+      "bounds": {
+        "x": 624,
+        "y": 130,
+        "w": 125,
+        "h": 233
+      }
+    },
+    {
+      "id": "isla",
+      "label": "Isla",
+      "type": "isla",
+      "bounds": {
+        "x": 571,
+        "y": 430,
+        "w": 153,
+        "h": 83
+      },
+      "notes": "Pegada a la pared norte de G403; posición aproximada según el render."
+    },
+    {
+      "id": "oficina_monster",
+      "label": "Oficina Monster",
+      "type": "oficina",
+      "bounds": {
+        "x": 67,
+        "y": 363,
+        "w": 105,
+        "h": 150
+      }
+    },
+    {
+      "id": "bodega_1",
+      "label": "Bodega 1",
+      "type": "bodega",
+      "bounds": {
+        "x": 174,
+        "y": 363,
+        "w": 153,
+        "h": 85
+      }
+    },
+    {
+      "id": "bodega_2",
+      "label": "Bodega 2",
+      "type": "bodega",
+      "bounds": {
+        "x": 324,
+        "y": 363,
+        "w": 158,
+        "h": 85
+      }
+    },
+    {
+      "id": "bano_hombres",
+      "label": "Baño hombres",
+      "type": "baño",
+      "bounds": {
+        "x": 939,
+        "y": 360,
+        "w": 113,
+        "h": 78
+      }
+    },
+    {
+      "id": "bano_mujeres",
+      "label": "Baño mujeres",
+      "type": "baño",
+      "bounds": {
+        "x": 939,
+        "y": 435,
+        "w": 113,
+        "h": 78
+      }
+    }
+  ],
+  "doors": [
+    {
+      "id": "puerta_G405",
+      "space": "G405",
+      "opens_to": "pasillo",
+      "wall": "norte",
+      "gap": {
+        "x1": 239,
+        "x2": 319,
+        "y": 510
+      },
+      "hinge": "este",
+      "swing": "sur"
+    },
+    {
+      "id": "puerta_G404",
+      "space": "G404",
+      "opens_to": "pasillo",
+      "wall": "norte",
+      "gap": {
+        "x1": 319,
+        "x2": 399,
+        "y": 510
+      },
+      "hinge": "oeste",
+      "swing": "sur"
+    },
+    {
+      "id": "puerta_G403",
+      "space": "G403",
+      "opens_to": "pasillo",
+      "wall": "norte",
+      "gap": {
+        "x1": 724,
+        "x2": 804,
+        "y": 510
+      },
+      "hinge": "este",
+      "swing": "sur"
+    },
+    {
+      "id": "puerta_G402",
+      "space": "G402",
+      "opens_to": "pasillo",
+      "wall": "norte",
+      "gap": {
+        "x1": 804,
+        "x2": 884,
+        "y": 510
+      },
+      "hinge": "oeste",
+      "swing": "sur"
+    },
+    {
+      "id": "puerta_G406",
+      "space": "G406",
+      "opens_to": "pasillo",
+      "wall": "sur",
+      "gap": {
+        "x1": 544,
+        "x2": 624,
+        "y": 360
+      },
+      "hinge": "este",
+      "swing": "norte"
+    },
+    {
+      "id": "puerta_G401",
+      "space": "G401",
+      "opens_to": "pasillo",
+      "wall": "sur",
+      "gap": {
+        "x1": 749,
+        "x2": 829,
+        "y": 360
+      },
+      "hinge": "oeste",
+      "swing": "norte"
+    },
+    {
+      "id": "puerta_bodega_1",
+      "space": "bodega_1",
+      "opens_to": "pasillo",
+      "wall": "sur",
+      "gap": {
+        "x1": 274,
+        "x2": 324,
+        "y": 445
+      },
+      "hinge": "este",
+      "swing": "norte"
+    },
+    {
+      "id": "puerta_bodega_2",
+      "space": "bodega_2",
+      "opens_to": "pasillo",
+      "wall": "sur",
+      "gap": {
+        "x1": 324,
+        "x2": 384,
+        "y": 445
+      },
+      "hinge": "oeste",
+      "swing": "norte"
+    },
+    {
+      "id": "puerta_oficina_monster",
+      "space": "oficina_monster",
+      "opens_to": "pasillo",
+      "wall": "este",
+      "gap": {
+        "x": 169,
+        "y1": 435,
+        "y2": 500
+      },
+      "hinge": "sur",
+      "swing": "este",
+      "style": "punteada"
+    },
+    {
+      "id": "salida_hoja_izquierda",
+      "space": "salida_piso",
+      "opens_to": "exterior",
+      "wall": "norte",
+      "gap": {
+        "x1": 629,
+        "x2": 686,
+        "y": 130
+      },
+      "hinge": "oeste",
+      "swing": "sur"
+    },
+    {
+      "id": "salida_hoja_derecha",
+      "space": "salida_piso",
+      "opens_to": "exterior",
+      "wall": "norte",
+      "gap": {
+        "x1": 686,
+        "x2": 743,
+        "y": 130
+      },
+      "hinge": "este",
+      "swing": "sur"
+    },
+    {
+      "id": "puerta_bano_hombres",
+      "space": "bano_hombres",
+      "opens_to": "pasillo",
+      "wall": "oeste",
+      "gap": {
+        "x": 939,
+        "y1": 375,
+        "y2": 435
+      },
+      "hinge": "sur",
+      "swing": "este"
+    },
+    {
+      "id": "puerta_bano_mujeres",
+      "space": "bano_mujeres",
+      "opens_to": "pasillo",
+      "wall": "oeste",
+      "gap": {
+        "x": 939,
+        "y1": 435,
+        "y2": 495
+      },
+      "hinge": "norte",
+      "swing": "este"
+    }
+  ],
+  "walls": [
+    {
+      "id": "pared_pasillo",
+      "bounds": {
+        "x": 889,
+        "y": 407,
+        "w": 4,
+        "h": 65
+      },
+      "notes": "Pared libre en el medio del pasillo; no llega a las paredes de G401 ni de G402, deja dos pasos."
+    }
+  ],
+  "extinguishers": [
+    {
+      "id": "extintor_1",
+      "x": 877,
+      "y": 440,
+      "mounted_on": "pared_pasillo",
+      "faces": "isla"
+    }
+  ],
+  "evacuation_arrows": [
+    {
+      "x": 264,
+      "y": 480,
+      "heading_deg": 90,
+      "direction": "este"
+    },
+    {
+      "x": 449,
+      "y": 480,
+      "heading_deg": 90,
+      "direction": "este"
+    },
+    {
+      "x": 569,
+      "y": 397,
+      "heading_deg": 45,
+      "direction": "noreste"
+    },
+    {
+      "x": 624,
+      "y": 390,
+      "heading_deg": 45,
+      "direction": "noreste"
+    },
+    {
+      "x": 784,
+      "y": 430,
+      "heading_deg": 315,
+      "direction": "noroeste"
+    },
+    {
+      "x": 844,
+      "y": 480,
+      "heading_deg": 90,
+      "direction": "este"
+    },
+    {
+      "x": 844,
+      "y": 393,
+      "heading_deg": 90,
+      "direction": "este"
+    },
+    {
+      "x": 714,
+      "y": 325,
+      "heading_deg": 0,
+      "direction": "norte"
+    },
+    {
+      "x": 714,
+      "y": 280,
+      "heading_deg": 0,
+      "direction": "norte"
+    },
+    {
+      "x": 714,
+      "y": 235,
+      "heading_deg": 0,
+      "direction": "norte"
+    }
+  ],
+  "notes": [
+    "Los códigos de aula y los nombres de los demás espacios los indicó el usuario.",
+    "El pasillo no tiene nombre en el dibujo.",
+    "Falta confirmar si el baño de hombres va arriba y el de mujeres abajo."
+  ]
+}

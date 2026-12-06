@@ -1,7 +1,7 @@
 """
-Piso del edificio: 6 aulas idénticas (aula v2) + pasillo + puerta de salida + baño + oficina del laboratorio - Generador Blender / bpy
-Unidades: metros. Ejes Blender: Z arriba. La fila de estudiantes mira hacia +Y (pizarra).
-Uso dentro de Blender:  blender --background --python build_lab.py
+Piso de aulas del Bloque G (G401-G406) + Galerías de Planta 4 (pozo central, H-400 y salidas) - Generador Blender / bpy (v4)
+Unidades: metros. Ejes Blender: X = este, Y = norte, Z arriba.
+Uso dentro de Blender:  blender --background --python build_piso.py
 o abrir en el Text Editor de Blender y pulsar "Run Script".
 """
 import bpy, bmesh, math, os, sys
@@ -187,7 +187,7 @@ make_asset("SM_Monitor_22_Encendido", monitor_on)
 
 # Teclado
 def teclado(mb):
-    # Optimizado para VR: base + bloque de teclas (24 tris). Antes 75 teclas sueltas = 912 tris x 114 teclados.
+    # Optimizado para VR: base + bloque de teclas (24 tris). Antes 75 teclas sueltas = 912 tris por puesto.
     mb.box((0, 0, 0.012), (0.44, 0.14, 0.018), M["plastico_negro"], rot_x=math.radians(-3))
     mb.box((0, 0.008, 0.026), (0.40, 0.118, 0.010), M["plastico_negro"], rot_x=math.radians(-3))
 make_asset("SM_Teclado", teclado)
@@ -225,411 +225,89 @@ def proyector(mb):
     mb.cyl((0, 0.125, -0.52), 0.035, 0.03, M["plastico_negro"], 16, 'Y')
 make_asset("SM_Proyector_Techo", proyector)
 
-# Puerta verde con marco (vano 0.95 x 2.10)
-def puerta(mb, W=0.95, H=2.10):
-    fr = 0.06
-    for sx in (-1, 1):
-        mb.box((sx*(W/2 + fr/2), 0, H/2), (fr, 0.18, H), M["puerta_verde"])
-    mb.box((0, 0, H + fr/2), (W + 2*fr, 0.18, fr), M["puerta_verde"])
-    # hoja entreabierta (abatida 70°) – pivote en el lado izquierdo
-    leaf = 0.04
-    ang = math.radians(70)
-    px, py = -W/2, -0.09
-    cx = px + math.cos(ang) * W/2
-    cy = py - math.sin(ang) * W/2
-    mb.box((cx, cy, H/2), (W, leaf, H - 0.01), M["puerta_verde"], rot_z=-ang)
-    hx = px + math.cos(ang) * (W - 0.08)
-    hy = py - math.sin(ang) * (W - 0.08)
-    mb.box((hx, hy - 0.04, 1.0), (0.12, 0.02, 0.02), M["aluminio"], rot_z=-ang)
-make_asset("SM_Puerta_Verde", puerta)
 
-# Persiana enrollable (módulo de ventana 1.50 x 1.60), mirando a -X (pared derecha)
+# Puerta verde con marco (vano 0.95 x 2.10). bisagra=-1 -> bisagra en -X local; +1 -> en +X local.
+# La hoja abre hacia -Y local (lado de apertura) con el ángulo indicado.
+def puerta(mb, W=0.95, H=2.10, bisagra=-1, ang_deg=70, mat_=None, fr=0.06, prof=0.18, tirador=0.12):
+    m_ = mat_ or M["puerta_verde"]
+    for sx in (-1, 1):
+        mb.box((sx*(W/2 + fr/2), 0, H/2), (fr, prof, H), m_)
+    mb.box((0, 0, H + fr/2), (W + 2*fr, prof, fr), m_)
+    leaf = 0.04
+    ang = math.radians(ang_deg)
+    h = bisagra
+    px, py = h * W/2, -prof/2
+    dx, dy = -h * math.cos(ang), -math.sin(ang)
+    mb.box((px + dx*W/2, py + dy*W/2, H/2), (W, leaf, H - 0.01), m_, rot_z=h*ang)
+    hx, hy = px + dx*(W - 0.08), py + dy*(W - 0.08)
+    # manija a ambos lados de la hoja
+    nx, ny = -dy, dx
+    for s in (-1, 1):
+        mb.box((hx + s*nx*0.035, hy + s*ny*0.035, 1.0), (tirador, 0.02, 0.02), M["aluminio"], rot_z=h*ang)
+make_asset("SM_Puerta_Verde", lambda mb: puerta(mb, bisagra=-1))
+make_asset("SM_Puerta_Verde_Der", lambda mb: puerta(mb, bisagra=1))
+
+# Persiana enrollable (módulo de ventana 1.50 x 1.60), mirando a -X
 def persiana(mb, W=1.50, H=1.60):
     mb.box((0, 0, H/2), (0.01, W, H), M["persiana"])
     mb.box((0.03, 0, H + 0.05), (0.08, W + 0.04, 0.10), M["pared_blanca"])   # cajón
     mb.box((-0.006, 0, 0.02), (0.02, W, 0.03), M["persiana"])                 # barra inferior
 make_asset("SM_Persiana", persiana)
 
-
-
-# ================================================================== COLECCIONES
-def coll(name, parent=None):
-    c = bpy.data.collections.new(name)
-    (parent or scene.collection).children.link(c)
-    return c
-
-C_ASSETS = coll("ASSETS (prototipos)")
-C_PISO = coll("PISO")
-C_PASILLO = coll("Pasillo y salida", C_PISO)
-C_RESERV = coll("Reservado (oficinas - pendiente)", C_PISO)
-C_NAV = coll("Navegacion (puntos para Unity)", C_PISO)
-
-for i, (n, me) in enumerate(assets.items()):
-    ob = bpy.data.objects.new(n, me)
-    ob.location = (-4.0, 1.0 + i * 1.3, 0)
-    C_ASSETS.objects.link(ob)
-    try:
-        ob.asset_mark()
-    except Exception:
-        pass
-
-# ================================================================== PARÁMETROS DEL AULA (idénticos a la v2)
-RH = 2.70
-T = 0.15
-MESA_W, MESA_D = 2.40, 0.60
-PUESTOS_POR_MESA = 3
-PASO_PUESTO = MESA_W / PUESTOS_POR_MESA
-PASILLO_MURO = 0.01
-PASILLO_CENTRAL = 1.50
-RW = RL = round(2 * (PASILLO_MURO + MESA_W) + PASILLO_CENTRAL, 3)   # 6.32 m
-N_FILAS = 3
-Y_PRIMERA_FILA = 1.00
-PASO_FILA = 1.40
-PUERTA_W = 0.95
-X_MESA_IZQ = PASILLO_MURO + MESA_W / 2
-X_MESA_DER = RW - PASILLO_MURO - MESA_W / 2
-DOCENTE_CY = RL - 0.95
-
-# ================================================================== PARÁMETROS DEL PISO (según plano_blender.json)
-# El plano está en unidades relativas. Escala: Aula 1 (5 unidades de ancho) = 1 celda de aula.
-CELDA = RW + 2 * T                 # huella exterior de un aula (muro incluido) = 6.62 m
-ESC = CELDA / 5.0                  # metros por unidad del plano ≈ 1.32
-ANCHO_SALIDA = 2.0 * ESC           # pasillo de salida (plano x 10–12)
-BANDA = 3.0 * ESC                  # franja central plano y 4.5–7.5 (pasillo + oficinas + baño)
-W_PISO = 3 * CELDA + ANCHO_SALIDA  # ancho total del piso
-
-# Ejes de Blender: X = derecha del plano, Y = -y del plano (arriba del plano = +Y). Fila inferior en Y=0.
-Y_BANDA0 = CELDA
-Y_BANDA1 = CELDA + BANDA
-Y_FACHADA = Y_BANDA1 + CELDA       # fachada con la SALIDA
-
-def mapx(px, plan_x0, plan_x1, world_x0, world_w=CELDA):
-    """Convierte una x del plano a metros, proporcional dentro de un tramo del plano."""
-    return world_x0 + (px - plan_x0) / (plan_x1 - plan_x0) * world_w
-
-X_SALIDA0 = 2 * CELDA
-X_SALIDA1 = 2 * CELDA + ANCHO_SALIDA
-
-# fila superior (plano y 0–4.5): A1, A2 | salida | A3   -> rotadas 180° (frente/puerta hacia el pasillo, -Y)
-# fila inferior (plano y 7.5–13): A4, A5, A6            -> sin rotar (frente/puerta hacia el pasillo, +Y)
-AULAS = [
-    dict(id="A1", fila="sup", x0=0.0,                          plan=(0, 5),     puerta=(3.7, 4.7)),
-    dict(id="A2", fila="sup", x0=CELDA,                        plan=(5, 10),    puerta=(5.5, 6.8)),
-    dict(id="A3", fila="sup", x0=X_SALIDA1,                    plan=(12, 18),   puerta=(12.7, 14.0)),
-    dict(id="A4", fila="inf", x0=0.0,                          plan=(0, 5),     puerta=(3.7, 4.7)),
-    dict(id="A5", fila="inf", x0=CELDA + ANCHO_SALIDA / 2,     plan=(5, 11.5),  puerta=(5.7, 6.9)),
-    dict(id="A6", fila="inf", x0=W_PISO - CELDA,               plan=(11.5, 18), puerta=(13.0, 14.2)),
-]
-
-# Zonas reservadas (solo muros/piso; sin puertas porque el plano no las marca)
-O1_X0, O1_X1 = 0.0, mapx(3.0, 0, 5, 0.0)
-O2_X0, O2_X1 = mapx(9.5, 5, 10, CELDA), mapx(12.5, 12, 18, X_SALIDA1)
-O2_Y0, O2_Y1 = Y_BANDA0, Y_BANDA0 + 1.4 * ESC
-BA_X0, BA_X1 = mapx(14.5, 12, 18, X_SALIDA1), W_PISO
-
-# ================================================================== MALLAS COMPARTIDAS DEL AULA
-def mesh_from(name, fn):
-    mb = MeshBuilder(name)
-    fn(mb)
-    return mb.build()
-
-def piso_aula(mb):
-    mb.box((RW/2, RL/2, -0.01), (RW, RL, 0.02), M["piso"])
-    for i in range(1, int(RW/0.5) + 1):
-        if i*0.5 < RW:
-            mb.box((i*0.5, RL/2, 0.0005), (0.006, RL, 0.001), M["zocalo"])
-    for j in range(1, int(RL/0.5) + 1):
-        if j*0.5 < RL:
-            mb.box((RW/2, j*0.5, 0.0005), (RW, 0.006, 0.001), M["zocalo"])
-    mb.box((RW/2, (RL - 0.5)/2, 0.001), (0.5, RL - 0.5, 0.002), M["piso_franja"])
-ME_PISO = mesh_from("Aula_Piso", piso_aula)
-
-def cielo_aula(mb):
-    mb.box((RW/2, RL/2, RH + 0.01), (RW, RL, 0.02), M["cielo"])
-    for i in range(int(RW/0.6) + 1):
-        mb.box((i*0.6 + 0.2, RL/2, RH - 0.005), (0.024, RL, 0.01), M["perfil"])
-    for j in range(int(RL/0.6) + 1):
-        mb.box((RW/2, j*0.6 + 0.1, RH - 0.005), (RW, 0.024, 0.01), M["perfil"])
-ME_CIELO = mesh_from("Aula_CieloRaso", cielo_aula)
-
-N_VENT = max(1, round((RL - 0.5) / 1.55))
-PASO_VENT = (RL - 0.5) / N_VENT
-
-def paredes_aula(dc):
-    """Muros del aula con el vano de puerta centrado en x=dc (coordenada local) en la pared frontal."""
-    def fn(mb):
-        h = RH
-        dx0, dx1, dh = dc - PUERTA_W/2, dc + PUERTA_W/2, 2.16
-        mb.box((-T/2, RL/2, h/2), (T, RL + 2*T, h), M["pared"])                       # izquierda
-        mb.box((RW + T/2, RL/2, 0.45), (T, RL + 2*T, 0.9), M["pared"])                # derecha (ventanas)
-        mb.box((RW + T/2, RL/2, h - 0.1), (T, RL + 2*T, 0.2), M["pared"])
-        for k in range(N_VENT + 1):
-            mb.box((RW + T/2, 0.25 + k * PASO_VENT, 1.7), (T, 0.08, 1.6), M["pared_blanca"])
-        mb.box((RW + T/2, (0.25 - T)/2, 1.7), (T, 0.25 + T, 1.6), M["pared"])      # cierres de esquina
-        mb.box((RW + T/2, RL - 0.25 + (0.25 + T)/2, 1.7), (T, 0.25 + T, 1.6), M["pared"])
-        mb.box((RW + T - 0.01, RL/2, 1.7), (0.02, RL, 1.6), M["pared_blanca"])        # cerramiento exterior
-        mb.box((RW/2, -T/2, h/2), (RW + 2*T, T, h), M["pared"])                       # posterior (fachada)
-        # frontal (hacia el pasillo) con vano de puerta
-        mb.box((dx0/2, RL + T/2, h/2), (dx0, T, h), M["pared"])
-        mb.box(((dx1 + RW)/2, RL + T/2, h/2), (RW - dx1, T, h), M["pared"])
-        mb.box(((dx0 + dx1)/2, RL + T/2, (dh + h)/2), (dx1 - dx0, T, h - dh), M["pared"])
-        mb.box((0.005, RL/2, 0.05), (0.01, RL, 0.10), M["zocalo"])
-        mb.box((RW/2, 0.005, 0.05), (RW, 0.01, 0.10), M["zocalo"])
-        mb.box((RW - 0.15, RL - 0.15, h/2), (0.3, 0.3, h), M["pared_blanca"])        # columna
-    return fn
-
-# ================================================================== CONSTRUCCIÓN DE UNA AULA
-LUCES_X = (RW*0.2, RW*0.5, RW*0.8)
-LUCES_Y = (RL*0.2, RL*0.5, RL*0.8)
-total_puestos = 0
-puntos_puerta = {}
-
-def build_aula(cfg):
-    global total_puestos
-    aid, sup = cfg["id"], cfg["fila"] == "sup"
-    x0 = cfg["x0"]; y0 = Y_BANDA1 if sup else 0.0
-    px0, px1 = cfg["plan"]
-    door_world_x = mapx(sum(cfg["puerta"]) / 2, px0, px1, x0)
-    dc = (x0 + CELDA - T) - door_world_x if sup else door_world_x - (x0 + T)   # x local del centro de la puerta
-    dc = min(max(dc, 0.60), RW - 0.85)                                         # sin chocar con muro ni columna
-    puerta_izq = dc < RW / 2
-
-    C_A = coll(f"AULA_{aid}", C_PISO)
-    cs = {k: coll(f"{aid}_{k}", C_A) for k in ("Estructura", "Mobiliario", "Equipos", "Techo")}
-
-    root = bpy.data.objects.new(f"AULA_{aid}", None)
-    root.empty_display_type = 'PLAIN_AXES'; root.empty_display_size = 0.6
-    if sup:
-        root.location = (x0 + CELDA - T, y0 + CELDA - T, 0); root.rotation_euler = (0, 0, math.pi)
-    else:
-        root.location = (x0 + T, y0 + T, 0)
-    C_A.objects.link(root)
-
-    def put(me, loc, rz=0.0, c="Mobiliario", name=None, scale=None):
-        me = assets[me] if isinstance(me, str) else me
-        ob = bpy.data.objects.new(f"{aid}_{name}", me)
-        ob.location = loc; ob.rotation_euler = (0, 0, rz)
-        if scale: ob.scale = scale
-        ob.parent = root
-        cs[c].objects.link(ob)
-        return ob
-
-    # cáscara
-    put(ME_PISO, (0, 0, 0), c="Estructura", name="Piso")
-    put(mesh_from(f"{aid}_Paredes", paredes_aula(dc)), (0, 0, 0), c="Estructura", name="Paredes")
-    put(ME_CIELO, (0, 0, 0), c="Techo", name="CieloRaso")
-    for cx in LUCES_X:
-        for cy in LUCES_Y:
-            put("SM_Luminaria_60x120", (cx, cy, RH), c="Techo", name="Luminaria")
-    for k in range(N_VENT):
-        put("SM_Persiana", (RW - 0.02, 0.25 + k * PASO_VENT + PASO_VENT/2, 0.92), c="Estructura",
-            name="Persiana", scale=(1, (PASO_VENT - 0.08) / 1.50, 1))
-
-    # frente: puerta + pizarras + proyector + docente (el lado libre es el opuesto a la puerta)
-    put("SM_Puerta_Verde", (dc, RL + T/2, 0), c="Estructura", name="Puerta")
-    if puerta_izq:
-        lib0, lib1 = dc + PUERTA_W/2 + 0.12, RW - 0.35
-    else:
-        lib0, lib1 = 0.12, dc - PUERTA_W/2 - 0.12
-    piz_cx = (lib0 + lib1) / 2
-    piz_s = min(1.0, (lib1 - lib0) / 3.66)
-    for sgn, nm in ((-1, "Pizarra_A"), (1, "Pizarra_B")):
-        put("SM_Pizarra_180x120", (piz_cx + sgn * 0.91 * piz_s, RL - 0.01, 0.95), math.pi, c="Estructura",
-            name=nm, scale=(piz_s, 1, 1))
-    put("SM_Proyector_Techo", (piz_cx, RL * 0.55, RH), c="Techo", name="Proyector")
-
-    doc_cx = RW - 1.42 if puerta_izq else 1.42
-    put("SM_Mesa_180x60", (doc_cx, DOCENTE_CY, 0), math.pi, name="Mesa_Docente")
-    srv_x = RW - 0.20 if puerta_izq else 0.20
-    put("SM_CPU_Torre", (srv_x, RL - 0.75, 0), math.pi, c="Equipos", name="CPU_Servidor")
-
-    def estacion(x, y_front, tag, screen_on=False, flip=False):
-        s = -1 if flip else 1
-        rz = math.pi if flip else 0.0
-        mon = "SM_Monitor_22_Encendido" if screen_on else "SM_Monitor_22"
-        put(mon, (x - 0.05*s, y_front + s*0.40, 0.75), rz, "Equipos", f"Monitor_{tag}")
-        put("SM_CPU_Torre", (x + 0.33*s, y_front + s*0.36, 0.75), rz, "Equipos", f"CPU_{tag}")
-        put("SM_Teclado", (x - 0.05*s, y_front + s*0.14, 0.75), rz, "Equipos", f"Teclado_{tag}")
-        put("SM_Mouse", (x + 0.22*s, y_front + s*0.14, 0.75), rz, "Equipos", f"Mouse_{tag}")
-        put("SM_Silla", (x - 0.05*s, y_front - s*0.30, 0), rz, "Mobiliario", f"Silla_{tag}")
-
-    for r in range(N_FILAS):
-        yf = Y_PRIMERA_FILA + r * PASO_FILA
-        for lado, cx in (("Izq", X_MESA_IZQ), ("Der", X_MESA_DER)):
-            put("SM_Mesa_240x60", (cx, yf + MESA_D/2, 0), 0, name=f"Mesa_F{r+1}_{lado}")
-            for p in range(PUESTOS_POR_MESA):
-                centro = cx + (p - (PUESTOS_POR_MESA - 1)/2) * PASO_PUESTO
-                estacion(centro - 0.06, yf, f"F{r+1}_{lado}_P{p+1}",
-                         screen_on=(r == 1 and lado == "Izq" and p == 1))
-                total_puestos += 1
-    estacion(doc_cx + 0.06, DOCENTE_CY + 0.30, "Docente", flip=True)
-
-    # punto de navegación en la puerta (lado pasillo), en coordenadas de mundo
-    wy = (y0 + CELDA + 0.4) if not sup else (y0 - 0.4)
-    nav = bpy.data.objects.new(f"Puerta_{aid}", None)
-    nav.empty_display_type = 'SINGLE_ARROW'; nav.empty_display_size = 0.5
-    nav.location = (door_world_x, wy, 0)
-    C_NAV.objects.link(nav)
-    puntos_puerta[aid] = (round(door_world_x, 2), round(wy, 2))
-
-for cfg in AULAS:
-    build_aula(cfg)
-
-# ================================================================== PASILLO, SALIDA Y ZONAS RESERVADAS
-def shell(name, fn, col):
-    ob = bpy.data.objects.new(name, mesh_from(name, fn))
-    col.objects.link(ob)
-    return ob
-
-def rect_floor(mb, x0, y0, x1, y1, m="piso"):
-    mb.box(((x0+x1)/2, (y0+y1)/2, -0.01), (x1-x0, y1-y0, 0.02), M[m])
-
-def rect_ceil(mb, x0, y0, x1, y1):
-    mb.box(((x0+x1)/2, (y0+y1)/2, RH + 0.01), (x1-x0, y1-y0, 0.02), M["cielo"])
-
-# zonas del pasillo (rectángulos sin superposición)
-PASILLO_RECTS = [
-    (O1_X1, Y_BANDA0, O2_X0, Y_BANDA1),
-    (O2_X0, O2_Y1, O2_X1, Y_BANDA1),
-    (O2_X1, Y_BANDA0, BA_X0, Y_BANDA1),
-    (X_SALIDA0, Y_BANDA1, X_SALIDA1, Y_FACHADA),
-]
-def pasillo_piso(mb):
-    for r in PASILLO_RECTS:
-        rect_floor(mb, *r)
-    # franja guía verde-gris por el eje del pasillo hasta la salida
-    yc = (O2_Y1 + Y_BANDA1) / 2
-    mb.box(((O1_X1 + BA_X0)/2, yc, 0.001), (BA_X0 - O1_X1 - 0.6, 0.5, 0.002), M["piso_franja"])
-    y_ini = yc + 0.25
-    mb.box(((X_SALIDA0 + X_SALIDA1)/2, (y_ini + Y_FACHADA - 0.8)/2, 0.001), (0.5, Y_FACHADA - 0.8 - y_ini, 0.002), M["piso_franja"])
-shell("Pasillo_Piso", pasillo_piso, C_PASILLO)
-
-def pasillo_techo(mb):
-    for r in PASILLO_RECTS:
-        rect_ceil(mb, *r)
-shell("Pasillo_Techo", pasillo_techo, C_PASILLO)
-
-# rellenos sólidos entre aulas de la fila inferior (el plano las dibuja más anchas que la fila superior)
-def rellenos(mb):
-    a5 = AULAS[4]["x0"]
-    for xa, xb in ((CELDA, a5), (a5 + CELDA, W_PISO - CELDA)):
-        if xb - xa > 0.01:
-            mb.box(((xa+xb)/2, CELDA/2, RH/2), (xb-xa, CELDA, RH), M["pared"])
-shell("Muros_Relleno", rellenos, C_PASILLO)
-
-def reservado(mb):
-    yb0, yb1 = Y_BANDA0, Y_BANDA1
-    # Oficina 1
-    rect_floor(mb, O1_X0, yb0, O1_X1, yb1, "zocalo"); rect_ceil(mb, O1_X0, yb0, O1_X1, yb1)
-    mb.box((O1_X0 + T/2, (yb0+yb1)/2, RH/2), (T, yb1-yb0, RH), M["pared"])
-    mb.box((O1_X1 - T/2, (yb0+yb1)/2, RH/2), (T, yb1-yb0, RH), M["pared"])
-    # Oficina 2: ahora es la OFICINA DEL LABORATORIO (sección propia más abajo)
-    # Baño: solo el muro exterior derecho; el interior se construye en la sección BAÑO
-    mb.box((BA_X1 - T/2, (yb0+yb1)/2, RH/2), (T, yb1-yb0, RH), M["pared"])
-shell("Reservado_Oficinas", reservado, C_RESERV)
-
-# zona de salida: la franja verde provisional se reemplazó por la PUERTA DE SALIDA (sección propia más abajo)
-sal =bpy.data.objects.new("SALIDA_Edificio", None)
-sal.empty_display_type = 'SINGLE_ARROW'; sal.empty_display_size = 1.0
-sal.location = ((X_SALIDA0+X_SALIDA1)/2, Y_FACHADA, 0); sal.rotation_euler = (math.radians(-90), 0, 0)
-C_NAV.objects.link(sal)
-
-# luminarias del pasillo
-LUCES_PASILLO = []
-yc = (O2_Y1 + Y_BANDA1) / 2
-x = O1_X1 + 1.2
-while x < BA_X0 - 0.8:
-    LUCES_PASILLO.append((x, yc)); x += 2.6
-LUCES_PASILLO += [((X_SALIDA0+X_SALIDA1)/2, Y_BANDA1 + 1.8), ((X_SALIDA0+X_SALIDA1)/2, Y_BANDA1 + 4.6)]
-for (lx, ly) in LUCES_PASILLO:
-    ob = bpy.data.objects.new("Pasillo_Luminaria", assets["SM_Luminaria_60x120"])
-    ob.location = (lx, ly, RH); ob.rotation_euler = (0, 0, math.pi/2 if ly < Y_BANDA1 else 0)
-    C_PASILLO.objects.link(ob)
-
-
-# ================================================================== BAÑO (según plano_bano.json)
-# Escala uniforme: el ancho del plano (1120 u, ejes de muros) ocupa el ancho de la zona del baño en el piso.
-# Origen del plano = eje del muro superior/izquierdo. El muro "superior" es el muro frontal del Aula 3.
-C_BANO = coll("BANO", C_PISO)
-
-# El baño llena TODO el espacio reservado en el piso: los ejes de muros del plano se ajustan a la zona
-# (escala X y escala Y propias); los objetos (lavamanos, urinario, inodoro, puertas) conservan tamaño real.
-S_B = (BA_X1 - BA_X0 - T) / 1120.0          # escala X (también tamaño real de los objetos) ~0.0033 m/u
-BX0 = BA_X0 + T/2                           # eje muro izquierdo
-BY0 = Y_BANDA1 + T/2                        # eje muro superior (= muro frontal del Aula 3)
-Y_BANO_INF = Y_BANDA0 - T/2                 # eje muro inferior (= muro frontal del Aula 6)
-S_BY = (BY0 - Y_BANO_INF) / 565.0           # escala Y de la distribución
-def bx(x): return BX0 + x * S_B
-def by(y): return BY0 - y * S_BY
-ANCHO_PUERTA_BANO = 205 * S_B               # 0.68 m
-Y_PB_INF = by(540)                          # bisagra abajo (y=540 del plano)
-Y_PB_SUP = Y_PB_INF + ANCHO_PUERTA_BANO
-
+# ------------------------------------------------------------------ assets del baño (tamaño real)
 M["ceramica"] = mat("M_CeramicaBlanca", (0.92, 0.92, 0.90), 0.08)
 M["rojo"] = mat("M_RojoExtintor", (0.55, 0.02, 0.02), 0.25)
 M["meson"] = mat("M_MesonGris", (0.35, 0.35, 0.36), 0.3)
 M["azulejo"] = mat("M_AzulejoBano", (0.75, 0.80, 0.82), 0.2)
+M["verde_senal"] = mat("M_VerdeSenalizacion", (0.02, 0.42, 0.12), 0.45)
 
-# ---------- assets del baño (origen en la base contra el muro, frente hacia -Y, como el resto de assets)
-def puerta_bano(mb, W=ANCHO_PUERTA_BANO, H=2.05, ang_deg=90):
-    """Marco + hoja. Vano sobre el eje X local; bisagra en x=-W/2; la hoja abre hacia -Y."""
-    fr = 0.05
-    for sx in (-1, 1):
-        mb.box((sx*(W/2 + fr/2), 0, H/2), (fr, 0.17, H), M["puerta_verde"])
-    mb.box((0, 0, H + fr/2), (W + 2*fr, 0.17, fr), M["puerta_verde"])
-    ang = math.radians(ang_deg); leaf = 0.035
-    px, py = -W/2, -0.085
-    mb.box((px + math.cos(ang)*W/2, py - math.sin(ang)*W/2, H/2), (W, leaf, H - 0.01), M["puerta_verde"], rot_z=-ang)
-    hx, hy = px + math.cos(ang)*(W - 0.07), py - math.sin(ang)*(W - 0.07)
-    mb.box((hx, hy - 0.035, 1.0), (0.10, 0.02, 0.02), M["aluminio"], rot_z=-ang)
-make_asset("SM_Puerta_Bano", puerta_bano)
+ANCHO_PUERTA_BANO = 0.70
+make_asset("SM_Puerta_Bano", lambda mb: puerta(mb, W=ANCHO_PUERTA_BANO, H=2.05, bisagra=-1, ang_deg=90, fr=0.05, prof=0.17, tirador=0.10))
+make_asset("SM_Puerta_Bano_Der", lambda mb: puerta(mb, W=ANCHO_PUERTA_BANO, H=2.05, bisagra=1, ang_deg=90, fr=0.05, prof=0.17, tirador=0.10))
 
-def lavamanos(mb, W=414 * S_B, D=220 * S_B - T/2):
+def lavamanos(mb, W=0.90, D=0.50):
     h = 0.85
     mb.box((0, -D/2, h - 0.02), (W, D, 0.04), M["meson"])                          # mesón
-    mb.box((0, -0.02, h + 0.10), (W, 0.02, 0.20), M["meson"])                       # salpicadero
+    mb.box((0, -0.01, h + 0.10), (W, 0.02, 0.20), M["meson"])                       # salpicadero
     mb.box((0, -D/2, (h - 0.04)/2), (W - 0.04, D - 0.05, h - 0.04), M["meson"])     # mueble base
-    bw, bd = 175 * S_B, 100 * S_B
-    mb.box((0, -0.05 - bd/2 - 0.04, h + 0.01), (bw, bd, 0.03), M["ceramica"])      # lavabo
-    mb.box((0, -0.05 - bd/2 - 0.04, h + 0.026), (bw - 0.06, bd - 0.06, 0.004), M["pantalla"])  # fondo
+    bw, bd = 0.46, 0.32
+    mb.box((0, -0.05 - bd/2 - 0.03, h + 0.01), (bw, bd, 0.03), M["ceramica"])      # lavabo
+    mb.box((0, -0.05 - bd/2 - 0.03, h + 0.026), (bw - 0.06, bd - 0.06, 0.004), M["pantalla"])
     mb.cyl((0, -0.06, h + 0.08), 0.012, 0.16, M["aluminio"], 10)                    # grifo
     mb.box((0, -0.10, h + 0.155), (0.02, 0.09, 0.02), M["aluminio"])
-    mb.box((0, -0.01, 1.45), (W * 0.7, 0.01, 0.60), M["pantalla"])                  # espejo
+    mb.box((0, -0.01, 1.45), (W * 0.8, 0.01, 0.60), M["pantalla"])                  # espejo
 make_asset("SM_Lavamanos", lavamanos)
 
-def urinario(mb, W=112 * S_B, D=130 * S_B - T/2):
+def urinario(mb, W=0.37, D=0.36):
     mb.box((0, -0.06, 0.62), (W, 0.12, 0.10), M["ceramica"])
     mb.ellipsoid((0, -D/2, 0.45), (W, D, 0.40), M["ceramica"])
     mb.box((0, -0.03, 0.50), (W * 0.9, 0.06, 0.40), M["ceramica"])
-    mb.cyl((0, -0.02, 0.95), 0.012, 0.30, M["aluminio"], 8)                         # tubo de descarga
+    mb.cyl((0, -0.02, 0.95), 0.012, 0.30, M["aluminio"], 8)
 make_asset("SM_Urinario", urinario)
 
 def inodoro(mb):
-    tw, td = 140 * S_B, 55 * S_B
-    L = 205 * S_B
-    mb.box((0, -td/2, 0.58), (tw, td, 0.36), M["ceramica"])                         # tanque
-    mb.box((0, -td/2, 0.77), (tw + 0.01, td + 0.01, 0.025), M["ceramica"])          # tapa
-    mb.box((tw/2 - 0.04, -td - 0.002, 0.70), (0.04, 0.004, 0.015), M["aluminio"])   # palanca
+    tw, td, L = 0.46, 0.18, 0.68
+    mb.box((0, -td/2, 0.58), (tw, td, 0.36), M["ceramica"])
+    mb.box((0, -td/2, 0.77), (tw + 0.01, td + 0.01, 0.025), M["ceramica"])
+    mb.box((tw/2 - 0.04, -td - 0.002, 0.70), (0.04, 0.004, 0.015), M["aluminio"])
     by_ = -td - (L - td)/2 + 0.02
-    mb.cyl((0, by_ + 0.03, 0.19), 0.12, 0.38, M["ceramica"], 18)                    # pie
-    mb.ellipsoid((0, by_, 0.36), (tw * 0.95, L - td, 0.12), M["ceramica"])          # taza
-    mb.ellipsoid((0, by_, 0.425), (tw, L - td + 0.02, 0.03), M["ceramica"])         # asiento
+    mb.cyl((0, by_ + 0.03, 0.19), 0.12, 0.38, M["ceramica"], 18)
+    mb.ellipsoid((0, by_, 0.36), (tw * 0.95, L - td, 0.12), M["ceramica"])
+    mb.ellipsoid((0, by_, 0.425), (tw, L - td + 0.02, 0.03), M["ceramica"])
 make_asset("SM_Inodoro", inodoro)
 
 def extintor(mb):
-    """Extintor PQS 10 lb: origen en la base del cilindro, apoyado contra el muro (frente -Y)."""
     r = 0.085
     mb.cyl((0, -r, 0.24), r, 0.48, M["rojo"], 18)
     mb.ellipsoid((0, -r, 0.48), (2*r, 2*r, 0.10), M["rojo"])
-    mb.cyl((0, -r, 0.56), 0.02, 0.06, M["metal_negro"], 10)                          # válvula
-    mb.box((0, -r - 0.04, 0.60), (0.03, 0.10, 0.015), M["metal_negro"], rot_x=math.radians(-12))  # palanca
-    mb.box((0.03, -r, 0.62), (0.025, 0.02, 0.04), M["aluminio"])                    # manómetro
-    mb.cyl((0.075, -r - 0.05, 0.30), 0.011, 0.50, M["metal_negro"], 8)              # manguera
-    mb.box((0, -r*2 - 0.002, 0.26), (0.10, 0.004, 0.14), M["pared_blanca"])          # etiqueta
+    mb.cyl((0, -r, 0.56), 0.02, 0.06, M["metal_negro"], 10)
+    mb.box((0, -r - 0.04, 0.60), (0.03, 0.10, 0.015), M["metal_negro"], rot_x=math.radians(-12))
+    mb.box((0.03, -r, 0.62), (0.025, 0.02, 0.04), M["aluminio"])
+    mb.cyl((0.075, -r - 0.05, 0.30), 0.011, 0.50, M["metal_negro"], 8)
+    mb.box((0, -r*2 - 0.002, 0.26), (0.10, 0.004, 0.14), M["pared_blanca"])
 make_asset("SM_Extintor", extintor)
 
 def soporte_extintor(mb):
-    """Soporte de pared + letrero rojo 'EXTINTOR' (z: soporte a 1.0 m, letrero a 1.80 m)."""
     mb.box((0, -0.01, 1.25), (0.06, 0.02, 0.30), M["metal_negro"])
     mb.box((0, -0.05, 1.02), (0.12, 0.08, 0.02), M["metal_negro"])
     mb.box((0, -0.04, 1.35), (0.20, 0.04, 0.03), M["metal_negro"])
@@ -637,61 +315,24 @@ def soporte_extintor(mb):
     mb.box((0, -0.013, 1.85), (0.22, 0.002, 0.05), M["pared_blanca"])
 make_asset("SM_Soporte_Extintor", soporte_extintor)
 
-# prototipos nuevos también a la colección ASSETS
-for n in ("SM_Puerta_Bano", "SM_Lavamanos", "SM_Urinario", "SM_Inodoro", "SM_Extintor", "SM_Soporte_Extintor"):
-    ob = bpy.data.objects.new(n, assets[n])
-    ob.location = (-4.0, 1.0 + len(C_ASSETS.objects) * 1.3, 0)
-    C_ASSETS.objects.link(ob)
-    try: ob.asset_mark()
-    except Exception: pass
+# Flecha de evacuación pegada al piso (como en las fotos). Apunta hacia +Y (norte).
+def flecha(mb, largo=0.45):
+    k = largo / 18.0
+    pts = [(12, 3), (20, 13), (14.5, 13), (14.5, 21), (9.5, 21), (9.5, 13), (4, 13)]
+    mi = mb._mi(M["verde_senal"])
+    bm = mb.bm
+    vs = [bm.verts.new(((x - 12) * k, (12 - y) * k, 0.0015)) for x, y in pts]
+    f = bm.faces.new(vs)
+    res = bmesh.ops.extrude_face_region(bm, geom=[f])
+    nv = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, vec=(0, 0, 0.002), verts=nv)
+    faces = list({fc for v in vs + nv for fc in v.link_faces})
+    for fc in faces:
+        fc.material_index = mi
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+make_asset("SM_Flecha_Evacuacion", flecha)
 
-# ---------- cáscara del baño (muros según plano; superior = muro del Aula 3, derecha = muro exterior)
-def bano_shell(mb):
-    # piso y zócalo de azulejo (muro superior = Aula 3, inferior = Aula 6, derecho = muro exterior)
-    rect_floor(mb, BA_X0, Y_BANDA0, BA_X1, Y_BANDA1, "azulejo")
-    mb.box(((BA_X0 + BA_X1)/2, Y_BANDA1 - 0.006, 0.6), (BA_X1 - BA_X0, 0.012, 1.2), M["azulejo"])
-    def vert(xc, ya, yb):   # ya > yb (mundo)
-        mb.box((xc, (ya + yb)/2, RH/2), (T, ya - yb, RH), M["pared"])
-    for xd in (0, 815):     # muro izquierdo (pasillo) y divisoria de la cabina, cada uno con su puerta
-        vert(bx(xd), Y_BANDA1, Y_PB_SUP)
-        vert(bx(xd), Y_PB_INF, Y_BANDA0)
-        mb.box((bx(xd), (Y_PB_SUP + Y_PB_INF)/2, (2.10 + RH)/2), (T, ANCHO_PUERTA_BANO, RH - 2.10), M["pared"])
-shell("Bano_Estructura", bano_shell, C_BANO)
-def bano_techo(mb):
-    rect_ceil(mb, BA_X0, Y_BANDA0, BA_X1, Y_BANDA1)
-shell("Bano_Techo", bano_techo, C_BANO)
-
-def put_b(asset, loc, rz=0.0, name=None):
-    ob = bpy.data.objects.new(name, assets[asset]); ob.location = loc; ob.rotation_euler = (0, 0, rz)
-    C_BANO.objects.link(ob); return ob
-
-# puertas: bisagra abajo (y=540), abren hacia la derecha (+X), abiertas 90° como en el plano
-y_pc = (Y_PB_SUP + Y_PB_INF) / 2
-put_b("SM_Puerta_Bano", (bx(0), y_pc, 0), math.radians(90), "Bano_Puerta_1_Acceso")
-put_b("SM_Puerta_Bano", (bx(815), y_pc, 0), math.radians(90), "Bano_Puerta_2_Cabina")
-# objetos pegados a la pared superior (cara interior en Y_BANDA1), frente hacia -Y
-put_b("SM_Lavamanos", (bx(108 + 414/2), Y_BANDA1, 0), 0, "Bano_Lavamanos")
-put_b("SM_Urinario", (bx(610 + 112/2), Y_BANDA1, 0), 0, "Bano_Urinario")
-put_b("SM_Inodoro", (bx(905 + 140/2), Y_BANDA1 - (35 - 14) * S_B, 0), 0, "Bano_Inodoro")
-# luminarias
-put_b("SM_Luminaria_60x120", (bx(407), by(282), RH), math.radians(90), "Bano_Luminaria")
-put_b("SM_Luminaria_60x120", (bx(967), by(282), RH), 0, "Bano_Luminaria_Cabina")
-
-# EXTINTOR: cara exterior del muro izquierdo (lado pasillo), tramo y 60–165, mirando al pasillo (-X)
-EXT_X = BA_X0                      # cara del muro hacia el pasillo
-EXT_Y = by((60 + 165) / 2)
-put_b("SM_Soporte_Extintor", (EXT_X, EXT_Y, 0), math.radians(-90), "Extintor_Soporte_Letrero")
-ext = put_b("SM_Extintor", (EXT_X - 0.012, EXT_Y, 1.02), math.radians(-90), "Extintor_Pasillo")
-nav = bpy.data.objects.new("Punto_Extintor", None)
-nav.empty_display_type = 'SPHERE'; nav.empty_display_size = 0.3
-nav.location = (EXT_X - 0.6, EXT_Y, 0); C_NAV.objects.link(nav)
-nav = bpy.data.objects.new("Puerta_Bano", None)
-nav.empty_display_type = 'SINGLE_ARROW'; nav.empty_display_size = 0.5
-nav.location = (BA_X0 - 0.4, y_pc, 0); C_NAV.objects.link(nav)
-LUCES_BANO = [(bx(407), by(282)), (bx(967), by(282))]
-print(f"Baño: interior {1120*S_B - T:.2f} x {565*S_BY - T:.2f} m | puertas {ANCHO_PUERTA_BANO:.2f} m | extintor en ({EXT_X:.2f}, {EXT_Y:.2f})")
-
-# ================================================================== HERRAMIENTAS PARA TABIQUES DE ALUMINIO Y VIDRIO
+# ------------------------------------------------------------------ herramientas: vidrio, texto, letreros
 def mat_vidrio(name, tint=(0.80, 0.90, 0.88), alpha=0.22):
     m = mat(name, tint, 0.03)
     b = m.node_tree.nodes["Principled BSDF"]
@@ -708,6 +349,10 @@ def mat_vidrio(name, tint=(0.80, 0.90, 0.88), alpha=0.22):
 M["perfil_negro"] = mat("M_PerfilAluminioNegro", (0.012, 0.012, 0.013), 0.35, 0.6)
 M["madera_clara"] = mat("M_MaderaRobleClaro", (0.50, 0.34, 0.15), 0.55)
 M["vidrio"] = mat_vidrio("M_Vidrio")
+M["vidrio_oscuro"] = mat_vidrio("M_VidrioOscuro", tint=(0.04, 0.06, 0.07), alpha=0.72)
+M["antepecho_pozo"] = mat("M_AntepechoPozo", (0.83, 0.80, 0.74), 0.82)
+M["azul_tacho"] = mat("M_AzulTacho", (0.04, 0.25, 0.65), 0.45)
+M["acero_ascensor"] = mat("M_AceroAscensor", (0.62, 0.64, 0.66), 0.28, 0.85)
 M["letrero"] = mat("M_LetreroBlanco", (0.90, 0.90, 0.88), 0.6)
 M["zocalo_verde"] = mat("M_ZocaloVerde", (0.008, 0.05, 0.03), 0.4)
 M["gris_claro"] = mat("M_PlasticoGrisClaro", (0.55, 0.56, 0.57), 0.5)
@@ -805,101 +450,6 @@ def letrero_prohibido(mb, seg, uc, zc, v, titulo, icono="cigarrillo"):
     seg.box(mb, uc - 0.062, uc + 0.062, cz - 0.007, cz + 0.007, M["rojo"], v=v + 0.0045, dv=0.002, rot=math.radians(45))
 
 
-# ================================================================== OFICINA DEL LABORATORIO (zona O2 - cuadro rojo)
-# Cubículo de perfilería de aluminio negro: zócalo de melamina tipo roble hasta ~1.15 m, vidrio arriba,
-# franja de vidrio superior (sobreluz) hasta el cielo raso, esquina frontal-izquierda en chaflán,
-# puerta en el lado izquierdo junto al muro, y mostrador de atención con 2 ventanillas circulares al pasillo.
-C_OFI = coll("OFICINA_LAB", C_PISO)
-OF_X0, OF_X1, OF_Y0, OF_Y1 = O2_X0, O2_X1, O2_Y0, O2_Y1
-PF, PF_D = 0.05, 0.07               # perfil: ancho visto y fondo
-OF_IN = 0.04                        # eje del tabique respecto al borde de la zona
-CHAF = 0.45                         # catetos del chaflán
-Z_TR = 2.15                         # travesaño de la sobreluz (= dintel de la puerta)
-Z_FIJO = 1.15                       # altura del zócalo de madera en paños fijos
-Z_MOST = 1.06                       # altura del mesón del mostrador
-PUERTA_OF_W = 0.95                  # módulo de la puerta (hoja de 0.88 m)
-XA, XB, YT = OF_X0 + OF_IN, OF_X1 - OF_IN, OF_Y1 - OF_IN
-
-S_IZQ = Seg((XA, OF_Y0), (XA, YT - CHAF))        # lado izquierdo (puerta) - mira a -X
-S_CHA = Seg((XA, YT - CHAF), (XA + CHAF, YT))    # chaflán
-S_FRE = Seg((XA + CHAF, YT), (XB, YT))           # frente al pasillo (mostrador) - mira a +Y
-S_DER = Seg((XB, YT), (XB, OF_Y0))               # lado derecho - mira a +X
-puerta_oficina = {}
-
-def tabique(mb, seg, mods, nombre):
-    """mods: lista de (longitud_relativa, tipo, opciones). Tipos: 'fijo', 'puerta', 'mostrador'."""
-    tot = sum(m[0] for m in mods)
-    b = [0.0]
-    for m_ in mods:
-        b.append(b[-1] + m_[0] * seg.L / tot)
-    pn, md, vd = M["perfil_negro"], M["madera_clara"], M["vidrio"]
-    seg.box(mb, 0, PF, 0, RH, pn); seg.box(mb, seg.L - PF, seg.L, 0, RH, pn)       # parantes extremos
-    for i, (_, tipo, op) in enumerate(mods):
-        u0, u1 = b[i], b[i + 1]
-        if i > 0:
-            seg.box(mb, u0 - PF/2, u0 + PF/2, 0, RH, pn)                                # parante intermedio
-        a = u0 + (PF if i == 0 else PF/2)
-        c = u1 - (PF if i == len(mods) - 1 else PF/2)
-        # común: travesaño superior, travesaño de sobreluz y vidrio de sobreluz
-        seg.box(mb, a, c, RH - PF, RH, pn)
-        seg.box(mb, a, c, Z_TR - PF/2, Z_TR + PF/2, pn)
-        seg.box(mb, a, c, Z_TR + PF/2, RH - PF, vd, dv=0.006)
-        if tipo == "fijo":
-            seg.box(mb, a, c, 0, 0.06, pn)
-            seg.box(mb, a, c, 0.06, Z_FIJO - PF/2, md, dv=0.018)
-            seg.box(mb, a, c, Z_FIJO - PF/2, Z_FIJO + PF/2, pn)
-            seg.box(mb, a, c, Z_FIJO + PF/2, Z_TR - PF/2, vd, dv=0.006)
-        elif tipo == "puerta":
-            puerta_oficina.update(seg=seg, u0=a, u1=c, nombre=nombre)
-        elif tipo == "mostrador":
-            seg.box(mb, a, c, 0, 0.06, pn)
-            seg.box(mb, a, c, 0.06, Z_MOST, md, dv=0.018)
-            ua, ub = (u0 if i > 0 else 0.0), (u1 if i < len(mods) - 1 else seg.L)
-            seg.box(mb, ua, ub, Z_MOST, Z_MOST + 0.04, md, v=0.08, dv=0.42)             # mesón (sale 0.29 al pasillo)
-            seg.box(mb, ua, ub, Z_MOST - 0.06, Z_MOST, md, v=0.285, dv=0.02)            # canto del mesón
-            seg.box(mb, a, c, Z_MOST + 0.04, Z_MOST + 0.04 + PF, pn)
-            g0, g1 = Z_MOST + 0.04 + PF, Z_TR - PF/2
-            if op.get("ventanilla"):
-                zc = 1.42; uc = (a + c) / 2; r = 0.10
-                vidrio_con_agujero(mb, seg, a, c, g0, g1, uc, zc, r, vd)
-                aro(mb, seg, uc, zc, r, r + 0.03, 0.03, pn)
-            else:
-                seg.box(mb, a, c, g0, g1, vd, dv=0.006)
-            if op.get("letreros"):
-                um = (a + c) / 2
-                letrero_prohibido(mb, seg, um - 0.13, 0.72, 0.0115, "PROHIBIDO\nFUMAR", "cigarrillo")
-                letrero_prohibido(mb, seg, um + 0.13, 0.72, 0.0115, "PROHIBIDO\nCOMER", "comida")
-
-def oficina_tabiques(mb):
-    lp = PUERTA_OF_W / (S_IZQ.L - PUERTA_OF_W)
-    tabique(mb, S_IZQ, [(lp, "puerta", {}), (1.0, "fijo", {})], "izq")
-    tabique(mb, S_CHA, [(1.0, "fijo", {})], "chaflan")
-    tabique(mb, S_FRE, [(1.0, "mostrador", {"ventanilla": True}),
-                        (1.0, "mostrador", {"ventanilla": True, "letreros": True}),
-                        (1.0, "mostrador", {})], "frente")
-    tabique(mb, S_DER, [(1.0, "fijo", {}), (1.0, "fijo", {})], "der")
-shell("Oficina_Tabiques_Vidrio", oficina_tabiques, C_OFI)
-
-def oficina_cascara(mb):
-    rect_floor(mb, OF_X0, OF_Y0, OF_X1, OF_Y1)
-    for i in range(1, int((OF_X1 - OF_X0) / 0.5) + 1):                                   # juntas de baldosa
-        mb.box((OF_X0 + i*0.5, (OF_Y0 + OF_Y1)/2, 0.0005), (0.006, OF_Y1 - OF_Y0, 0.001), M["zocalo"])
-    for j in range(1, int((OF_Y1 - OF_Y0) / 0.5) + 1):
-        mb.box(((OF_X0 + OF_X1)/2, OF_Y0 + j*0.5, 0.0005), (OF_X1 - OF_X0, 0.006, 0.001), M["zocalo"])
-    # muro del fondo: enlucido blanco + barredera verde (como en las fotos)
-    mb.box(((XA + XB)/2, OF_Y0 + 0.005, RH/2), (XB - XA, 0.01, RH), M["pared_blanca"])
-    mb.box(((XA + XB)/2, OF_Y0 + 0.012, 0.05), (XB - XA, 0.012, 0.10), M["zocalo_verde"])
-shell("Oficina_Piso_Muro", oficina_cascara, C_OFI)
-
-def oficina_techo(mb):
-    rect_ceil(mb, OF_X0, OF_Y0, OF_X1, OF_Y1)
-    x = OF_X0 + 0.3
-    while x < OF_X1:
-        mb.box((x, (OF_Y0 + OF_Y1)/2, RH - 0.005), (0.024, OF_Y1 - OF_Y0, 0.01), M["perfil"]); x += 0.6
-    y = OF_Y0 + 0.6
-    while y < OF_Y1:
-        mb.box(((OF_X0 + OF_X1)/2, y, RH - 0.005), (OF_X1 - OF_X0, 0.024, 0.01), M["perfil"]); y += 0.6
-shell("Oficina_Techo", oficina_techo, C_OFI)
 
 # ---------- assets de la oficina (origen en la base, contra el muro, frente hacia -Y)
 def hoja_oficina(mb, W=0.88, H=2.10, t=0.04):
@@ -948,59 +498,641 @@ def impresora(mb):
     mb.box((0.15, -0.191, 0.20), (0.08, 0.004, 0.03), M["pantalla_on"])
 make_asset("SM_Impresora", impresora)
 
-for n in ("SM_Puerta_Oficina_Hoja", "SM_Gabinete_Aereo", "SM_Archivador", "SM_Impresora"):
-    ob = bpy.data.objects.new(n, assets[n])
-    ob.location = (-4.0, 1.0 + len(C_ASSETS.objects) * 1.3, 0)
-    C_ASSETS.objects.link(ob)
-    try: ob.asset_mark()
-    except Exception: pass
 
-def put_o(asset, loc, rz=0.0, name=None, scale=None, col=C_OFI):
+
+# ================================================================== COLECCIONES
+def coll(name, parent=None):
+    c = bpy.data.collections.new(name)
+    (parent or scene.collection).children.link(c)
+    return c
+
+C_ASSETS = coll("ASSETS (prototipos)")
+C_PISO = coll("PISO")
+C_MUROS = coll("Muros y puertas", C_PISO)
+C_PASILLO = coll("Pasillo", C_PISO)
+C_NAV = coll("Navegacion NPC (puntos para Unity)", C_PISO)
+
+def registrar_assets():
+    for n, me in assets.items():
+        if n in bpy.data.objects:
+            continue
+        ob = bpy.data.objects.new(n, me)
+        ob.location = (-4.0 - 2.0 * (len(C_ASSETS.objects) // 14), 1.0 + (len(C_ASSETS.objects) % 14) * 1.3, 0)
+        C_ASSETS.objects.link(ob)
+        try: ob.asset_mark()
+        except Exception: pass
+
+def mesh_from(name, fn):
+    mb = MeshBuilder(name)
+    fn(mb)
+    return mb.build()
+
+def shell(name, fn, col):
+    ob = bpy.data.objects.new(name, mesh_from(name, fn))
+    col.objects.link(ob)
+    return ob
+
+def put(asset, loc, rz=0.0, name=None, col=None, scale=None, parent=None):
     me = assets[asset] if isinstance(asset, str) else asset
-    ob = bpy.data.objects.new(name, me); ob.location = loc; ob.rotation_euler = (0, 0, rz)
+    ob = bpy.data.objects.new(name or (asset if isinstance(asset, str) else me.name), me)
+    ob.location = loc; ob.rotation_euler = (0, 0, rz)
     if scale: ob.scale = scale
-    col.objects.link(ob); return ob
+    if parent: ob.parent = parent
+    (col or C_PISO).objects.link(ob)
+    return ob
 
-# puerta (cerrada, como en la foto); bisagra junto al muro del fondo, abre hacia adentro
+def empty(name, loc, col=None, tipo='SINGLE_ARROW', size=0.4, rz=0.0):
+    ob = bpy.data.objects.new(name, None)
+    ob.empty_display_type = tipo; ob.empty_display_size = size
+    ob.location = loc; ob.rotation_euler = (0, 0, rz)
+    (col or C_NAV).objects.link(ob)
+    return ob
+
+
+# ================================================================== PLANO DIGITAL (plano_digital.json / .svg)
+# Unidades del plano: px (origen arriba-izquierda, y hacia abajo, norte arriba).
+# Escala elegida: 0.026 m/px -> el pasillo (153 px) mide ~4.0 m, igual que en la versión anterior.
+# Ejes de muros = centro de los trazos del SVG. Blender: X = este, Y = norte.
+S = 0.026
+PX0, PY0 = 65.5, 816.5            # esquina SO del edificio (ejes de muro)
+RH = 2.70
+T = 0.15
+def X(px): return (px - PX0) * S
+def Y(py): return (PY0 - py) * S
+def P(px, py): return (X(px), Y(py))
+
+# ---------- muros (ejes) -------------------------------------------------------------
+WALLS = {}
+def add_wall(wid, a, b, ext=True):
+    WALLS[wid] = dict(a=P(*a), b=P(*b), ops=[], ext=ext)
+
+add_wall("N_oeste",     (65.5, 361.5), (625.5, 361.5))     # pasillo norte: exterior + sur de G406 / bodegas
+add_wall("N_este",      (747.5, 361.5), (1050.5, 361.5))   # sur de G401 / norte de baños
+add_wall("Oeste",       (65.5, 361.5), (65.5, 816.5))
+add_wall("Este",        (1050.5, 361.5), (1050.5, 816.5))
+add_wall("Sur",         (65.5, 816.5), (1050.5, 816.5))    # fachada sur (ventanas aulas inferiores)
+add_wall("Pasillo_Sur", (65.5, 511.5), (1050.5, 511.5))    # pasillo / aulas inferiores
+add_wall("G405_G404",   (320.5, 511.5), (320.5, 816.5))
+add_wall("G404_G403",   (570.5, 511.5), (570.5, 816.5))
+add_wall("G403_G402",   (805.5, 511.5), (805.5, 816.5))
+add_wall("G406_Norte",  (330.5, 131.5), (625.5, 131.5))
+add_wall("G406_Oeste",  (330.5, 131.5), (330.5, 361.5))
+add_wall("Salida_Oeste", (625.5, 131.5), (625.5, 361.5))
+add_wall("Salida_Este", (747.5, 131.5), (747.5, 361.5))
+add_wall("G401_Norte",  (747.5, 131.5), (1042.5, 131.5))
+add_wall("G401_Este",   (1042.5, 131.5), (1042.5, 361.5))
+add_wall("Monster_Este", (170.5, 361.5), (170.5, 511.5))
+add_wall("Bodegas_Sur", (170.5, 446.5), (480.5, 446.5))
+add_wall("Bodega1_2",   (325.5, 361.5), (325.5, 446.5))
+add_wall("Bodega2_Este", (480.5, 361.5), (480.5, 446.5))
+add_wall("Banos_Oeste", (940.5, 361.5), (940.5, 511.5))
+add_wall("Banos_Div",   (940.5, 436.5), (1050.5, 436.5))
+add_wall("Pared_Pasillo", (891.0, 407.0), (891.0, 472.0))   # pared libre en medio del pasillo
+WALLS["Pared_Pasillo"]["libre"] = True
+
+def wall_info(wid):
+    w = WALLS[wid]
+    (ax, ay), (bx, by) = w["a"], w["b"]
+    horiz = abs(ay - by) < 1e-6
+    return horiz, (ay if horiz else ax)
+
+# ---------- puertas (según "doors" del plano) ------------------------------------------
+# El plano dibuja los arcos exagerados (80 px ≈ 2 m); se usan hojas reales (0.95 m aulas/bodegas/oficina,
+# 0.70 m baños) con la bisagra en el extremo indicado del vano y el mismo sentido de apertura.
+DIR = {"norte": (0, 1), "sur": (0, -1), "este": (1, 0), "oeste": (-1, 0)}
+DOORS = []
+
+def door(did, wid, gap, hinge, swing, W, base, ang, espacio_xy, rotulo, col):
+    """gap: (p0, p1) en px a lo largo del muro. espacio_xy: centro (px) del espacio al que pertenece."""
+    horiz, c = wall_info(wid)
+    conv = X if horiz else Y
+    g = sorted((conv(gap[0]), conv(gap[1])))
+    if horiz:
+        h_end, inward = (g[1], -1) if hinge == "este" else (g[0], 1)
+    else:
+        h_end, inward = (g[1], -1) if hinge == "norte" else (g[0], 1)
+    hinge_u = h_end + inward * 0.15
+    cu = hinge_u + inward * W/2
+    WALLS[wid]["ops"].append((cu - W/2, cu + W/2, 0.0, (2.16 if W > 0.8 else 2.10), "puerta"))
+    center = (cu, c) if horiz else (c, cu)
+    hinge_dir = ((-inward, 0) if horiz else (0, -inward))
+    sw = DIR[swing]
+    a, b = -sw[0], -sw[1]                       # Y local = -apertura
+    xl = (b, -a)
+    lado = 1 if hinge_dir[0]*xl[0] + hinge_dir[1]*xl[1] > 0 else -1
+    rz = math.atan2(-a, b)
+    asset = base + ("_Der" if lado > 0 else "")
+    # lado del pasillo = desde el centro del espacio hacia el muro
+    ex, ey = P(*espacio_xy)
+    if horiz:
+        pas = (0, 1 if c > ey else -1)
+    else:
+        pas = (1 if c > ex else -1, 0)
+    ob = put(asset, (center[0], center[1], 0), rz, f"Puerta_{did}", col)
+    if base == "SM_Puerta_Verde" and ang != 70:
+        pass
+    d = dict(id=did, centro=center, pasillo=pas, W=W, rotulo=rotulo, wid=wid, obj=ob)
+    DOORS.append(d)
+    return d
+
+# ---------- herramientas de muro --------------------------------------------------------
+def build_wall(mb, w, m_):
+    (ax, ay), (bx, by) = w["a"], w["b"]
+    horiz = abs(ay - by) < 1e-6
+    lo, hi = (min(ax, bx), max(ax, bx)) if horiz else (min(ay, by), max(ay, by))
+    # esquinas sin caras coplanares: los muros E-O entran casi T/2 en el cruce, los N-S terminan justo antes
+    # (evita manchas negras en el render y parpadeo en Unity)
+    if not w.get("libre"):
+        e = T/2 - 0.002
+        if horiz: lo -= e; hi += e
+        else:     lo += e; hi -= e
+    c = ay if horiz else ax
+    top = RH - (0.002 if horiz else 0.0)
+    def B(u0, u1, z0, z1, mm=m_, t=T):
+        z1 = min(z1, top)
+        if u1 - u0 < 1e-4 or z1 - z0 < 1e-4:
+            return
+        if horiz: mb.box(((u0+u1)/2, c, (z0+z1)/2), (u1-u0, t, z1-z0), mm)
+        else:     mb.box((c, (u0+u1)/2, (z0+z1)/2), (t, u1-u0, z1-z0), mm)
+    cur = lo
+    for (o0, o1, z0, z1, kind) in sorted(w["ops"]):
+        B(cur, o0, 0, RH); B(o0, o1, 0, z0); B(o0, o1, z1, RH)
+        if kind == "ventana":
+            f = 0.05
+            B(o0, o1, z0, z0 + f, M["pared_blanca"], 0.09); B(o0, o1, z1 - f, z1, M["pared_blanca"], 0.09)
+            B(o0, o0 + f, z0, z1, M["pared_blanca"], 0.09); B(o1 - f, o1, z0, z1, M["pared_blanca"], 0.09)
+            B((o0+o1)/2 - 0.025, (o0+o1)/2 + 0.025, z0, z1, M["pared_blanca"], 0.09)
+            B(o0 + f, o1 - f, z0 + f, z1 - f, M["vidrio"], 0.006)
+        elif kind == "ventana_hall":
+            f = 0.05
+            B(o0, o1, z0, z0 + f, M["perfil_negro"], 0.09); B(o0, o1, z1 - f, z1, M["perfil_negro"], 0.09)
+            B(o0, o0 + f, z0, z1, M["perfil_negro"], 0.09); B(o1 - f, o1, z0, z1, M["perfil_negro"], 0.09)
+            n_m = max(1, round((o1 - o0) / 1.45))
+            for k in range(1, n_m):
+                um = o0 + k * (o1 - o0) / n_m
+                B(um - 0.022, um + 0.022, z0, z1, M["perfil_negro"], 0.09)
+            B(o0 + f, o1 - f, z0 + f, z1 - f, M["vidrio_oscuro"], 0.008)
+        cur = o1
+    B(cur, hi, 0, RH)
+
+def rect_floor(mb, x0, y0, x1, y1, m="piso", juntas=True):
+    mb.box(((x0+x1)/2, (y0+y1)/2, -0.01), (x1-x0, y1-y0, 0.02), M[m])
+    if juntas:
+        k = math.floor(x0 / 0.5) + 1
+        while k * 0.5 < x1:
+            mb.box((k*0.5, (y0+y1)/2, 0.0005), (0.006, y1-y0, 0.001), M["zocalo"]); k += 1
+        k = math.floor(y0 / 0.5) + 1
+        while k * 0.5 < y1:
+            mb.box(((x0+x1)/2, k*0.5, 0.0005), (x1-x0, 0.006, 0.001), M["zocalo"]); k += 1
+
+def rect_ceil(mb, x0, y0, x1, y1, grid=True):
+    mb.box(((x0+x1)/2, (y0+y1)/2, RH + 0.01), (x1-x0, y1-y0, 0.02), M["cielo"])
+    if grid:
+        k = math.floor(x0 / 0.6) + 1
+        while k * 0.6 < x1:
+            mb.box((k*0.6, (y0+y1)/2, RH - 0.005), (0.024, y1-y0, 0.01), M["perfil"]); k += 1
+        k = math.floor(y0 / 0.6) + 1
+        while k * 0.6 < y1:
+            mb.box(((x0+x1)/2, k*0.6, RH - 0.005), (x1-x0, 0.024, 0.01), M["perfil"]); k += 1
+
+def interior(x0, y0, x1, y1):
+    """rectángulo interior (caras de muro) a partir de ejes en px."""
+    return X(x0) + T/2, Y(y1) + T/2, X(x1) - T/2, Y(y0) - T/2
+
+def zocalo_perimetro(mb, ix0, iy0, ix1, iy1, m="zocalo", h=0.10):
+    mb.box(((ix0+ix1)/2, iy0 + 0.006, h/2), (ix1-ix0, 0.012, h), M[m])
+    mb.box(((ix0+ix1)/2, iy1 - 0.006, h/2), (ix1-ix0, 0.012, h), M[m])
+    mb.box((ix0 + 0.006, (iy0+iy1)/2, h/2), (0.012, iy1-iy0, h), M[m])
+    mb.box((ix1 - 0.006, (iy0+iy1)/2, h/2), (0.012, iy1-iy0, h), M[m])
+
+LUCES = []          # (x, y, sx, sy, energía) para el render en Blender
+
+def placa(mb, x, y, z, facing, txt, w=0.42, h=0.16, size=0.075):
+    """Rótulo blanco con texto (código de aula, etc.) mirando hacia 'facing'."""
+    rz = math.atan2(facing[1], facing[0]) + math.pi/2
+    fx, fy = facing
+    mb.box((x + fx*0.004, y + fy*0.004, z), (w + 0.03, 0.008, h + 0.03), M["gris_claro"], rot_z=rz)
+    mb.box((x + fx*0.009, y + fy*0.009, z), (w, 0.004, h), M["letrero"], rot_z=rz)
+    texto(mb, txt, (x + fx*0.0125, y + fy*0.0125, z), size, M["plastico_negro"], rot_z=rz)
+
+
+# ================================================================== AULAS (mismo mobiliario y equipos; distribución adaptada al tamaño)
+MESA_W, MESA_D = 2.40, 0.60
+PUESTOS_POR_MESA = 3
+PASO_PUESTO = MESA_W / PUESTOS_POR_MESA
+PUERTA_W = 0.95
+total_puestos = 0
+
+AULAS = [   # ejes en px (x0, y0, x1, y1), frente = orientación hacia donde miran los estudiantes (N, E, O)
+    dict(id="G405", ejes=(65.5, 511.5, 320.5, 816.5),  frente="N", muro="Pasillo_Sur", gap=(239, 319), hinge="este"),
+    dict(id="G404", ejes=(320.5, 511.5, 570.5, 816.5), frente="N", muro="Pasillo_Sur", gap=(319, 399), hinge="oeste"),
+    dict(id="G403", ejes=(570.5, 511.5, 805.5, 816.5), frente="N", muro="Pasillo_Sur", gap=(724, 804), hinge="este"),
+    dict(id="G402", ejes=(805.5, 511.5, 1050.5, 816.5), frente="N", muro="Pasillo_Sur", gap=(804, 884), hinge="oeste"),
+    dict(id="G406", ejes=(330.5, 131.5, 625.5, 361.5), frente="E", muro="N_oeste", gap=(544, 624), hinge="este"),
+    dict(id="G401", ejes=(747.5, 131.5, 1042.5, 361.5), frente="O", muro="N_este", gap=(749, 829), hinge="oeste"),
+]
+MURO_FONDO = {"G405": "Sur", "G404": "Sur", "G403": "Sur", "G402": "Sur", "G406": "G406_Norte", "G401": "G401_Norte"}
+
+def piso_aula_fn(RW, RL):
+    def fn(mb):
+        mb.box((RW/2, RL/2, -0.01), (RW, RL, 0.02), M["piso"])
+        i = 1
+        while i*0.5 < RW:
+            mb.box((i*0.5, RL/2, 0.0005), (0.006, RL, 0.001), M["zocalo"]); i += 1
+        j = 1
+        while j*0.5 < RL:
+            mb.box((RW/2, j*0.5, 0.0005), (RW, 0.006, 0.001), M["zocalo"]); j += 1
+        mb.box((RW/2, (RL - 0.5)/2, 0.001), (0.5, RL - 0.5, 0.002), M["piso_franja"])
+        for (x, y, sx, sy) in ((RW/2, 0.006, RW, 0.012), (RW/2, RL - 0.006, RW, 0.012),
+                               (0.006, RL/2, 0.012, RL), (RW - 0.006, RL/2, 0.012, RL)):
+            mb.box((x, y, 0.05), (sx, sy, 0.10), M["zocalo"])
+    return fn
+
+def cielo_aula_fn(RW, RL):
+    def fn(mb):
+        mb.box((RW/2, RL/2, RH + 0.01), (RW, RL, 0.02), M["cielo"])
+        for i in range(int(RW/0.6) + 1):
+            mb.box((i*0.6 + 0.2, RL/2, RH - 0.005), (0.024, RL, 0.01), M["perfil"])
+        for j in range(int(RL/0.6) + 1):
+            mb.box((RW/2, j*0.6 + 0.1, RH - 0.005), (RW, 0.024, 0.01), M["perfil"])
+    return fn
+
+def filas_para(RL):
+    """Elige la distribución de filas que más puestos da sin invadir la zona del docente (1.85 m)."""
+    mejor = None
+    for y1, paso in ((1.0, 1.4), (0.85, 1.25)):
+        n = int((RL - 1.85 - MESA_D - y1) / paso) + 1
+        if mejor is None or n > mejor[0]:
+            mejor = (n, y1, paso)
+    return mejor
+
+def build_aula(cfg):
+    global total_puestos
+    aid = cfg["id"]
+    ix0, iy0, ix1, iy1 = interior(*cfg["ejes"])
+    W_w, H_w = ix1 - ix0, iy1 - iy0
+    fr = cfg["frente"]       # "N", "S", "E", "O" (hacia dónde miran los estudiantes)
+    norte = fr == "N"
+    lateral = fr in ("E", "O")
+    RW, RL = (H_w, W_w) if lateral else (W_w, H_w)
+
+    C_A = coll(f"AULA_{aid}", C_PISO)
+    cs = {k: coll(f"{aid}_{k}", C_A) for k in ("Estructura", "Mobiliario", "Equipos", "Techo")}
+    root = bpy.data.objects.new(f"AULA_{aid}", None)
+    root.empty_display_type = 'PLAIN_AXES'; root.empty_display_size = 0.6
+    if fr == "N":
+        root.location = (ix0, iy0, 0); root.rotation_euler = (0, 0, 0)
+    elif fr == "S":
+        root.location = (ix1, iy1, 0); root.rotation_euler = (0, 0, math.pi)
+    elif fr == "E":
+        root.location = (ix0, iy1, 0); root.rotation_euler = (0, 0, -math.pi/2)
+    else:  # "O"
+        root.location = (ix1, iy0, 0); root.rotation_euler = (0, 0, math.pi/2)
+    C_A.objects.link(root)
+
+    def L2W_pt(lx, ly):
+        if fr == "N": return (ix0 + lx, iy0 + ly)
+        if fr == "S": return (ix1 - lx, iy1 - ly)
+        if fr == "E": return (ix0 + ly, iy1 - lx)
+        return (ix1 - ly, iy0 + lx)   # "O"
+
+    def W2L_x(wx):
+        return wx - ix0 if norte else ix1 - wx
+
+    def p(me, loc, rz=0.0, c="Mobiliario", name=None, scale=None):
+        return put(me, loc, rz, f"{aid}_{name}", cs[c], scale, root)
+
+    # puerta (en el muro del pasillo, según el plano)
+    cx = (cfg["ejes"][0] + cfg["ejes"][2]) / 2; cy = (cfg["ejes"][1] + cfg["ejes"][3]) / 2
+    door_swing = "sur" if cfg["muro"] == "Pasillo_Sur" else "norte"
+    d = door(aid, cfg["muro"], cfg["gap"], cfg["hinge"], door_swing, PUERTA_W, "SM_Puerta_Verde", 70,
+             (cx, cy), aid, cs["Estructura"])
+
+    # ventanas: aulas sur -> fachada sur con persianas; G406/G401 -> ventanales vidrio oscuro al hall Planta 4
+    if not lateral:
+        n_v = max(1, round((RW - 0.5) / 1.55)); paso_v = (RW - 0.5) / n_v
+        for k in range(n_v):
+            l0, l1 = 0.25 + k*paso_v + 0.04, 0.25 + (k+1)*paso_v - 0.04
+            w0, w1 = sorted((L2W_pt(l0, 0)[0], L2W_pt(l1, 0)[0]))
+            WALLS[MURO_FONDO[aid]]["ops"].append((w0, w1, 0.9, 2.5, "ventana"))
+            p("SM_Persiana", ((l0 + l1)/2, 0.02, 0.92), -math.pi/2, "Estructura", "Persiana", (1, (l1 - l0) / 1.50, 1))
+    else:
+        # Ventanales hacia la galería sur de Planta 4 (muro norte de G406 y G401, dejando pilar sólido junto a G-400)
+        if fr == "E":  # G406: dejar pilar sólido en el extremo este junto a puerta G-400
+            v_spans = ((ix0 + 0.35, ix0 + W_w*0.44), (ix0 + W_w*0.52, ix1 - 0.80))
+        else:          # G401: dejar pilar sólido en el extremo oeste para rótulo LABORATORIOS G401-G406
+            v_spans = ((ix0 + 0.80, ix0 + W_w*0.48), (ix0 + W_w*0.56, ix1 - 0.35))
+        for v0, v1 in v_spans:
+            WALLS[MURO_FONDO[aid]]["ops"].append((v0, v1, 0.95, 2.50, "ventana_hall"))
+
+    p(mesh_from(f"{aid}_Piso", piso_aula_fn(RW, RL)), (0, 0, 0), c="Estructura", name="Piso")
+    p(mesh_from(f"{aid}_CieloRaso", cielo_aula_fn(RW, RL)), (0, 0, 0), c="Techo", name="CieloRaso")
+    nx, ny = max(2, round(RW / 2.2)), max(2, round(RL / 2.2))
+    for i in range(nx):
+        for j in range(ny):
+            lx, ly = (i + 0.5) * RW / nx, (j + 0.5) * RL / ny
+            p("SM_Luminaria_60x120", (lx, ly, RH), c="Techo", name="Luminaria")
+            wx_l, wy_l = L2W_pt(lx, ly)
+            LUCES.append((wx_l, wy_l, 0.6 if lateral else 1.2, 1.2 if lateral else 0.6, 70))
+
+    # frente: pizarras, proyector, docente (lado libre = opuesto a la puerta)
+    if not lateral:
+        dc = W2L_x(d["centro"][0])
+        puerta_izq = dc < RW / 2
+        if puerta_izq:
+            lib0, lib1 = dc + PUERTA_W/2 + 0.12, RW - 0.35
+        else:
+            lib0, lib1 = 0.35, dc - PUERTA_W/2 - 0.12
+    else:
+        # En G406 (E) la puerta está en esquina SE (lx=RW, derecha local) -> puerta_izq=False (docente a la izq./norte)
+        # En G401 (O) la puerta está en esquina SO (lx=0, izquierda local) -> puerta_izq=True (docente a la der./norte)
+        puerta_izq = (fr == "O")
+        lib0, lib1 = (0.85, RW - 0.35) if puerta_izq else (0.35, RW - 0.85)
+
+    piz_cx = (lib0 + lib1) / 2
+    piz_s = min(1.0, (lib1 - lib0) / 3.66)
+    for sgn, nm in ((-1, "Pizarra_A"), (1, "Pizarra_B")):
+        p("SM_Pizarra_180x120", (piz_cx + sgn * 0.91 * piz_s, RL - 0.01, 0.95), math.pi, "Estructura", nm, (piz_s, 1, 1))
+    p("SM_Proyector_Techo", (piz_cx, RL * 0.55, RH), c="Techo", name="Proyector")
+    doc_cy = RL - 0.95
+    doc_cx = RW - 1.42 if puerta_izq else 1.42
+    p("SM_Mesa_180x60", (doc_cx, doc_cy, 0), math.pi, name="Mesa_Docente")
+    p("SM_CPU_Torre", (RW - 0.20 if puerta_izq else 0.20, RL - 0.75, 0), math.pi, "Equipos", "CPU_Servidor")
+
+    def estacion(x, y_front, tag, screen_on=False, flip=False):
+        s = -1 if flip else 1
+        rz = math.pi if flip else 0.0
+        mon = "SM_Monitor_22_Encendido" if screen_on else "SM_Monitor_22"
+        p(mon, (x - 0.05*s, y_front + s*0.40, 0.75), rz, "Equipos", f"Monitor_{tag}")
+        p("SM_CPU_Torre", (x + 0.33*s, y_front + s*0.36, 0.75), rz, "Equipos", f"CPU_{tag}")
+        p("SM_Teclado", (x - 0.05*s, y_front + s*0.14, 0.75), rz, "Equipos", f"Teclado_{tag}")
+        p("SM_Mouse", (x + 0.22*s, y_front + s*0.14, 0.75), rz, "Equipos", f"Mouse_{tag}")
+        p("SM_Silla", (x - 0.05*s, y_front - s*0.30, 0), rz, "Mobiliario", f"Silla_{tag}")
+
+    n_f, y1, paso = filas_para(RL)
+    cols = (("Izq", 0.01 + MESA_W/2), ("Der", RW - 0.01 - MESA_W/2))
+    for r in range(n_f):
+        yf = y1 + r * paso
+        for lado, mx in cols:
+            p("SM_Mesa_240x60", (mx, yf + MESA_D/2, 0), 0, name=f"Mesa_F{r+1}_{lado}")
+            for k in range(PUESTOS_POR_MESA):
+                centro = mx + (k - (PUESTOS_POR_MESA - 1)/2) * PASO_PUESTO
+                estacion(centro - 0.06, yf, f"F{r+1}_{lado}_P{k+1}", screen_on=(r == 1 and lado == "Izq" and k == 1))
+                total_puestos += 1
+    estacion(doc_cx + 0.06, doc_cy + 0.30, "Docente", flip=True)
+    cfg.update(RW=RW, RL=RL, filas=n_f, door=d, interior=(ix0, iy0, ix1, iy1))
+    print(f"Aula {aid}: {RW:.2f} x {RL:.2f} m, {n_f} filas, {n_f*6} puestos")
+
+for cfg in AULAS:
+    build_aula(cfg)
+
+
+# ================================================================== OFICINA MONSTER
+C_MON = coll("OFICINA_MONSTER", C_PISO)
+MON = interior(65.5, 361.5, 170.5, 511.5)
+door("Oficina_Monster", "Monster_Este", (435, 500), "sur", "este", PUERTA_W, "SM_Puerta_Verde", 70,
+     (118, 436), "OFICINA\nMONSTER", C_MON)
+def monster_cascara(mb):
+    rect_floor(mb, *MON); zocalo_perimetro(mb, *MON)
+shell("Monster_Piso", monster_cascara, C_MON)
+shell("Monster_Techo", lambda mb: rect_ceil(mb, *MON), C_MON)
+mx0, my0, mx1, my1 = MON
+put("SM_Luminaria_60x120", ((mx0+mx1)/2, (my0+my1)/2, RH), 0, "Monster_Luminaria", C_MON)
+LUCES.append(((mx0+mx1)/2, (my0+my1)/2, 0.6, 1.2, 60))
+yfm = my1 - 0.02 - 0.60                                                     # escritorio contra el muro norte
+put("SM_Mesa_180x60", ((mx0+mx1)/2, yfm + 0.30, 0), 0, "Monster_Escritorio", C_MON)
+for tag, xx in (("1", (mx0+mx1)/2 - 0.40), ("2", (mx0+mx1)/2 + 0.45)):
+    put("SM_Monitor_22_Encendido" if tag == "1" else "SM_Monitor_22", (xx - 0.05, yfm + 0.40, 0.75), 0, f"Monster_Monitor_{tag}", C_MON)
+    put("SM_Teclado", (xx - 0.05, yfm + 0.14, 0.75), 0, f"Monster_Teclado_{tag}", C_MON)
+    put("SM_Mouse", (xx + 0.22, yfm + 0.14, 0.75), 0, f"Monster_Mouse_{tag}", C_MON)
+    put("SM_Silla", (xx - 0.05, yfm - 0.32, 0), math.radians(6), f"Monster_Silla_{tag}", C_MON)
+put("SM_CPU_Torre", (mx1 - 0.25, yfm + 0.36, 0), 0, "Monster_CPU", C_MON)
+put("SM_Gabinete_Aereo", ((mx0+mx1)/2, my1 - 0.01, 1.55), 0, "Monster_Gabinete_Aereo", C_MON)
+put("SM_Archivador", (mx0 + 0.01, my0 + 0.35, 0), math.pi/2, "Monster_Archivador_1", C_MON)
+put("SM_Archivador", (mx0 + 0.01, my0 + 0.85, 0), math.pi/2, "Monster_Archivador_2", C_MON)
+put("SM_Impresora", (mx0 + 0.29, my0 + 0.60, 1.32), math.pi/2, "Monster_Impresora", C_MON)
+
+
+# ================================================================== BODEGAS 1 y 2
+C_BOD = coll("BODEGAS", C_PISO)
+BOD = {"Bodega_1": (interior(170.5, 361.5, 325.5, 446.5), (274, 324), "este", (248, 405)),
+       "Bodega_2": (interior(325.5, 361.5, 480.5, 446.5), (324, 384), "oeste", (403, 405))}
+for nombre, (R, gap, hinge, cxy) in BOD.items():
+    door(nombre, "Bodegas_Sur", gap, hinge, "norte", PUERTA_W, "SM_Puerta_Verde", 70, cxy,
+         nombre.replace("_", " ").upper(), C_BOD)
+    shell(f"{nombre}_Piso", lambda mb, R=R: (rect_floor(mb, *R), zocalo_perimetro(mb, *R)), C_BOD)
+    shell(f"{nombre}_Techo", lambda mb, R=R: rect_ceil(mb, *R), C_BOD)
+    put("SM_Luminaria_60x120", ((R[0]+R[2])/2, (R[1]+R[3])/2, RH), math.pi/2, f"{nombre}_Luminaria", C_BOD)
+    LUCES.append(((R[0]+R[2])/2, (R[1]+R[3])/2, 1.2, 0.6, 50))
+# Bodega 1: archivo (archivadores al fondo) + sillas apiladas; la puerta queda libre al este
+b0, c0, b1, c1 = BOD["Bodega_1"][0]
+for k in range(4):
+    put("SM_Archivador", (b0 + 0.30 + k*0.50, c1 - 0.01, 0), 0, f"Bodega_1_Archivador_{k+1}", C_BOD)
+put("SM_Gabinete_Aereo", (b0 + 0.02, (c0+c1)/2 - 0.15, 1.40), math.pi/2, "Bodega_1_Gabinete", C_BOD)
+for k in range(6):
+    put("SM_Silla", (b0 + 0.35, c0 + 0.40, k*0.07), math.pi/2, f"Bodega_1_Silla_Apilada_{k+1}", C_BOD)
+put("SM_Mesa_180x60", (b0 + 1.55, c0 + 0.35, 0), 0, "Bodega_1_Mesa", C_BOD)
+for k in range(3):
+    put("SM_CPU_Torre", (b0 + 0.95 + k*0.25, c0 + 0.35, 0.75), math.pi/2, f"Bodega_1_CPU_{k+1}", C_BOD)
+# Bodega 2: equipos y mobiliario de repuesto; la puerta queda libre al oeste
+b0, c0, b1, c1 = BOD["Bodega_2"][0]
+put("SM_Mesa_240x60", (b1 - 1.25, c1 - 0.32, 0), 0, "Bodega_2_Mesa_1", C_BOD)
+for k in range(4):
+    put("SM_Monitor_22", (b1 - 2.25 + k*0.55, c1 - 0.32, 0.75), 0, f"Bodega_2_Monitor_{k+1}", C_BOD)
+for k in range(5):
+    put("SM_CPU_Torre", (b1 - 0.25, c0 + 0.30 + k*0.24, 0), math.pi/2, f"Bodega_2_CPU_{k+1}", C_BOD)
+put("SM_Archivador", (b1 - 0.90, c0 + 0.01, 0), math.pi, "Bodega_2_Archivador", C_BOD)
+for k in range(5):
+    put("SM_Silla", (b1 - 1.45, c0 + 0.32, k*0.07), math.pi, f"Bodega_2_Silla_Apilada_{k+1}", C_BOD)
+
+
+# ================================================================== BAÑOS (hombres arriba, mujeres abajo, según el plano)
+C_BANO = coll("BANOS", C_PISO)
+BH = interior(940.5, 361.5, 1050.5, 436.5)
+BM = interior(940.5, 436.5, 1050.5, 511.5)
+door("Bano_Hombres", "Banos_Oeste", (375, 435), "sur", "este", ANCHO_PUERTA_BANO, "SM_Puerta_Bano", 90,
+     (995, 399), "BAÑO\nHOMBRES", C_BANO)
+door("Bano_Mujeres", "Banos_Oeste", (435, 495), "norte", "este", ANCHO_PUERTA_BANO, "SM_Puerta_Bano", 90,
+     (995, 474), "BAÑO\nMUJERES", C_BANO)
+for nombre, R in (("Bano_Hombres", BH), ("Bano_Mujeres", BM)):
+    def cas(mb, R=R):
+        rect_floor(mb, *R, m="azulejo", juntas=False)
+        x0, y0, x1, y1 = R
+        for (x, y, sx, sy) in (((x0+x1)/2, y0 + 0.006, x1-x0, 0.012), ((x0+x1)/2, y1 - 0.006, x1-x0, 0.012),
+                               (x0 + 0.006, (y0+y1)/2, 0.012, y1-y0), (x1 - 0.006, (y0+y1)/2, 0.012, y1-y0)):
+            mb.box((x, y, 0.6), (sx, sy, 1.2), M["azulejo"])                # zócalo de azulejo
+    shell(f"{nombre}_Piso", cas, C_BANO)
+    shell(f"{nombre}_Techo", lambda mb, R=R: rect_ceil(mb, *R), C_BANO)
+    put("SM_Luminaria_60x120", ((R[0]+R[2])/2 + 0.3, (R[1]+R[3])/2, RH), math.pi/2, f"{nombre}_Luminaria", C_BANO)
+    LUCES.append(((R[0]+R[2])/2 + 0.3, (R[1]+R[3])/2, 0.6, 0.6, 45))
+# hombres: lavamanos y urinario en el muro norte, inodoro contra el muro este
+x0, y0, x1, y1 = BH
+put("SM_Lavamanos", (x0 + 0.95, y1 - 0.012, 0), 0, "Bano_H_Lavamanos", C_BANO)
+put("SM_Urinario", (x0 + 1.75, y1 - 0.012, 0), 0, "Bano_H_Urinario", C_BANO)
+put("SM_Inodoro", (x1 - 0.012, (y0+y1)/2 + 0.10, 0), -math.pi/2, "Bano_H_Inodoro", C_BANO)
+# mujeres: lavamanos en el muro sur, inodoro contra el muro este
+x0, y0, x1, y1 = BM
+put("SM_Lavamanos", (x0 + 1.05, y0 + 0.012, 0), math.pi, "Bano_M_Lavamanos", C_BANO)
+put("SM_Inodoro", (x1 - 0.012, (y0+y1)/2 - 0.05, 0), -math.pi/2, "Bano_M_Inodoro", C_BANO)
+
+
+# ================================================================== PARED DEL PASILLO + EXTINTOR (mira hacia la isla)
+EXT_X = X(891.0) - T/2
+EXT_Y = Y(440)
+put("SM_Soporte_Extintor", (EXT_X, EXT_Y, 0), math.radians(-90), "Extintor_Soporte_Letrero", C_PASILLO)
+put("SM_Extintor", (EXT_X - 0.012, EXT_Y, 1.02), math.radians(-90), "Extintor_Pasillo", C_PASILLO)
+
+
+# ================================================================== PASILLO (piso, techo, franjas guía, flechas de evacuación, luces)
+ISLA_PX = (573.0, 432.0, 722.0, 511.5)
+PASILLO_RECTS_PX = [
+    (170.5, 446.5, 573.0, 511.5),
+    (722.0, 446.5, 940.5, 511.5),
+    (480.5, 361.5, 573.0, 446.5),
+    (722.0, 361.5, 940.5, 446.5),
+    (573.0, 361.5, 722.0, 432.0),
+    (625.5, 131.5, 747.5, 361.5),      # pasillo de salida
+]
+def rect_px(r):
+    x0, y0, x1, y1 = r
+    return X(x0), Y(y1), X(x1), Y(y0)
+def pasillo_piso(mb):
+    for r in PASILLO_RECTS_PX:
+        rect_floor(mb, *rect_px(r))
+    w = 0.5
+    for (a, b) in (((480.5, 395), (935, 395)), ((175, 479), (540, 479)), ((527, 395), (527, 479)), ((686.5, 140), (686.5, 395))):
+        (xa, ya), (xb, yb) = P(*a), P(*b)
+        if abs(ya - yb) < 1e-6:
+            mb.box(((xa+xb)/2, ya, 0.0012), (abs(xb-xa), w, 0.002), M["piso_franja"])
+        else:
+            mb.box((xa, (ya+yb)/2, 0.0015), (w, abs(yb-ya), 0.0022), M["piso_franja"])
+shell("Pasillo_Piso", pasillo_piso, C_PASILLO)
+def pasillo_techo(mb):
+    for r in PASILLO_RECTS_PX:
+        rect_ceil(mb, *rect_px(r))
+shell("Pasillo_Techo", pasillo_techo, C_PASILLO)
+
+FLECHAS = [(264, 480, 90), (449, 480, 90), (569, 397, 45), (624, 390, 45), (784, 430, 315),
+           (844, 480, 270), (844, 393, 270), (714, 325, 0), (714, 280, 0), (714, 235, 0)]
+for i, (fx, fy, hd) in enumerate(FLECHAS):
+    put("SM_Flecha_Evacuacion", (X(fx), Y(fy), 0), -math.radians(hd), f"Flecha_Evacuacion_{i+1:02d}", C_PASILLO)
+
+LUCES_PASILLO_PX = [(230, 479, 1), (330, 479, 1), (430, 479, 1), (527, 430, 0), (647, 397, 1), (770, 400, 1),
+                    (770, 482, 1), (870, 440, 0), (686.5, 300, 0), (686.5, 190, 0)]
+for (lx, ly, rot) in LUCES_PASILLO_PX:
+    put("SM_Luminaria_60x120", (X(lx), Y(ly), RH), math.pi/2 if rot else 0.0, "Pasillo_Luminaria", C_PASILLO)
+    LUCES.append((X(lx), Y(ly), 1.2 if rot else 0.6, 0.6 if rot else 1.2, 70))
+
+
+# ================================================================== ISLA = OFICINA DEL LABORATORIO (pegada a la pared norte de G403)
+# Mismo cubículo de aluminio negro, madera y vidrio de la versión anterior, ajustado al rectángulo "Isla" del plano.
+C_OFI = coll("ISLA_OFICINA_LAB", C_PISO)
+OF_X0, OF_X1 = X(ISLA_PX[0]), X(ISLA_PX[2])
+OF_Y0, OF_Y1 = Y(511.5) + T/2, Y(ISLA_PX[1])
+PF, PF_D = 0.05, 0.07
+OF_IN = 0.04
+CHAF = 0.45
+Z_TR = 2.15
+Z_FIJO = 1.15
+Z_MOST = 1.06
+PUERTA_OF_W = 0.95
+XA, XB, YT = OF_X0 + OF_IN, OF_X1 - OF_IN, OF_Y1 - OF_IN
+S_IZQ = Seg((XA, OF_Y0), (XA, YT - CHAF))
+S_CHA = Seg((XA, YT - CHAF), (XA + CHAF, YT))
+S_FRE = Seg((XA + CHAF, YT), (XB, YT))
+S_DER = Seg((XB, YT), (XB, OF_Y0))
+puerta_oficina = {}
+
+def tabique(mb, seg, mods, nombre):
+    tot = sum(m[0] for m in mods)
+    b = [0.0]
+    for m_ in mods:
+        b.append(b[-1] + m_[0] * seg.L / tot)
+    pn, md, vd = M["perfil_negro"], M["madera_clara"], M["vidrio"]
+    seg.box(mb, 0, PF, 0, RH, pn); seg.box(mb, seg.L - PF, seg.L, 0, RH, pn)
+    for i, (_, tipo, op) in enumerate(mods):
+        u0, u1 = b[i], b[i + 1]
+        if i > 0:
+            seg.box(mb, u0 - PF/2, u0 + PF/2, 0, RH, pn)
+        a = u0 + (PF if i == 0 else PF/2)
+        c = u1 - (PF if i == len(mods) - 1 else PF/2)
+        seg.box(mb, a, c, RH - PF, RH, pn)
+        seg.box(mb, a, c, Z_TR - PF/2, Z_TR + PF/2, pn)
+        seg.box(mb, a, c, Z_TR + PF/2, RH - PF, vd, dv=0.006)
+        if tipo == "fijo":
+            seg.box(mb, a, c, 0, 0.06, pn)
+            seg.box(mb, a, c, 0.06, Z_FIJO - PF/2, md, dv=0.018)
+            seg.box(mb, a, c, Z_FIJO - PF/2, Z_FIJO + PF/2, pn)
+            seg.box(mb, a, c, Z_FIJO + PF/2, Z_TR - PF/2, vd, dv=0.006)
+        elif tipo == "puerta":
+            puerta_oficina.update(seg=seg, u0=a, u1=c, nombre=nombre)
+        elif tipo == "mostrador":
+            seg.box(mb, a, c, 0, 0.06, pn)
+            seg.box(mb, a, c, 0.06, Z_MOST, md, dv=0.018)
+            ua, ub = (u0 if i > 0 else 0.0), (u1 if i < len(mods) - 1 else seg.L)
+            seg.box(mb, ua, ub, Z_MOST, Z_MOST + 0.04, md, v=0.08, dv=0.42)
+            seg.box(mb, ua, ub, Z_MOST - 0.06, Z_MOST, md, v=0.285, dv=0.02)
+            seg.box(mb, a, c, Z_MOST + 0.04, Z_MOST + 0.04 + PF, pn)
+            g0, g1 = Z_MOST + 0.04 + PF, Z_TR - PF/2
+            if op.get("ventanilla"):
+                zc = 1.42; uc = (a + c) / 2; r = 0.10
+                vidrio_con_agujero(mb, seg, a, c, g0, g1, uc, zc, r, vd)
+                aro(mb, seg, uc, zc, r, r + 0.03, 0.03, pn)
+            else:
+                seg.box(mb, a, c, g0, g1, vd, dv=0.006)
+            if op.get("letreros"):
+                um = (a + c) / 2
+                letrero_prohibido(mb, seg, um - 0.13, 0.72, 0.0115, "PROHIBIDO\nFUMAR", "cigarrillo")
+                letrero_prohibido(mb, seg, um + 0.13, 0.72, 0.0115, "PROHIBIDO\nCOMER", "comida")
+
+def oficina_tabiques(mb):
+    lp = PUERTA_OF_W / (S_IZQ.L - PUERTA_OF_W)
+    tabique(mb, S_IZQ, [(lp, "puerta", {}), (1.0, "fijo", {})], "izq")
+    tabique(mb, S_CHA, [(1.0, "fijo", {})], "chaflan")
+    tabique(mb, S_FRE, [(1.0, "mostrador", {"ventanilla": True}),
+                        (1.0, "mostrador", {"ventanilla": True, "letreros": True}),
+                        (1.0, "mostrador", {})], "frente")
+    tabique(mb, S_DER, [(1.0, "fijo", {}), (1.0, "fijo", {})], "der")
+shell("Isla_Tabiques_Vidrio", oficina_tabiques, C_OFI)
+
+def oficina_cascara(mb):
+    rect_floor(mb, OF_X0, OF_Y0 - T/2, OF_X1, OF_Y1)
+    mb.box(((XA + XB)/2, OF_Y0 + 0.005, RH/2), (XB - XA, 0.01, RH), M["pared_blanca"])
+    mb.box(((XA + XB)/2, OF_Y0 + 0.012, 0.05), (XB - XA, 0.012, 0.10), M["zocalo_verde"])
+shell("Isla_Piso_Muro", oficina_cascara, C_OFI)
+shell("Isla_Techo", lambda mb: rect_ceil(mb, OF_X0, OF_Y0 - T/2, OF_X1, OF_Y1), C_OFI)
+
 sp = puerta_oficina["seg"]
 hinge = sp.p(puerta_oficina["u0"] + 0.01, 0, 0.0)
-put_o("SM_Puerta_Oficina_Hoja", tuple(hinge), sp.ang, "Oficina_Puerta_Hoja")
+put("SM_Puerta_Oficina_Hoja", tuple(hinge), sp.ang - math.radians(80), "Isla_Puerta_Hoja", C_OFI)   # abierta (paso del NPC)
 Y_PUERTA_OF = sp.p((puerta_oficina["u0"] + puerta_oficina["u1"]) / 2).y
 
-# mobiliario interior
 Y_FRENTE_MESA = YT - PF_D/2 - 0.02 - 0.60
-put_o("SM_Mesa_180x60", (XA + 1.45, Y_FRENTE_MESA + 0.30, 0), 0, "Oficina_Escritorio_1")
-put_o("SM_Mesa_180x60", (XB - 0.72, Y_FRENTE_MESA + 0.30, 0), 0, "Oficina_Escritorio_2", scale=(0.72, 1, 1))
+put("SM_Mesa_180x60", (XA + 1.45, Y_FRENTE_MESA + 0.30, 0), 0, "Isla_Escritorio_1", C_OFI)
+put("SM_Mesa_180x60", (XB - 0.72, Y_FRENTE_MESA + 0.30, 0), 0, "Isla_Escritorio_2", C_OFI, scale=(0.72, 1, 1))
 def estacion_of(x, tag):
     yf = Y_FRENTE_MESA
-    put_o("SM_Monitor_22_Encendido" if tag == "1" else "SM_Monitor_22", (x - 0.05, yf + 0.40, 0.75), 0, f"Oficina_Monitor_{tag}")
-    put_o("SM_CPU_Torre", (x + 0.33, yf + 0.36, 0.75), 0, f"Oficina_CPU_{tag}")
-    put_o("SM_Teclado", (x - 0.05, yf + 0.14, 0.75), 0, f"Oficina_Teclado_{tag}")
-    put_o("SM_Mouse", (x + 0.22, yf + 0.14, 0.75), 0, f"Oficina_Mouse_{tag}")
-    put_o("SM_Silla", (x - 0.05, yf - 0.30, 0), math.radians(8 if tag == "1" else -6), f"Oficina_Silla_{tag}")
+    put("SM_Monitor_22_Encendido" if tag == "1" else "SM_Monitor_22", (x - 0.05, yf + 0.40, 0.75), 0, f"Isla_Monitor_{tag}", C_OFI)
+    put("SM_CPU_Torre", (x + 0.33, yf + 0.36, 0.75), 0, f"Isla_CPU_{tag}", C_OFI)
+    put("SM_Teclado", (x - 0.05, yf + 0.14, 0.75), 0, f"Isla_Teclado_{tag}", C_OFI)
+    put("SM_Mouse", (x + 0.22, yf + 0.14, 0.75), 0, f"Isla_Mouse_{tag}", C_OFI)
+    put("SM_Silla", (x - 0.05, yf - 0.30, 0), math.radians(8 if tag == "1" else -6), f"Isla_Silla_{tag}", C_OFI)
 estacion_of(XA + 1.05, "1")
 estacion_of(XA + 1.90, "2")
-put_o("SM_Impresora", (XB - 0.45, Y_FRENTE_MESA + 0.32, 0.75), 0, "Oficina_Impresora")
-put_o("SM_Archivador", (XB - PF_D/2 - 0.26, OF_Y0 + 0.01, 0), math.pi, "Oficina_Archivador")
-put_o("SM_Gabinete_Aereo", (XA + 1.55, OF_Y0 + 0.01, 1.55), math.pi, "Oficina_Gabinete_Aereo")
-put_o("SM_Luminaria_60x120", ((OF_X0 + OF_X1)/2, (OF_Y0 + OF_Y1)/2, RH), math.pi/2, "Oficina_Luminaria")
-
-nav = bpy.data.objects.new("Puerta_Oficina", None)
-nav.empty_display_type = 'SINGLE_ARROW'; nav.empty_display_size = 0.5
-nav.location = (XA - 0.5, Y_PUERTA_OF, 0); C_NAV.objects.link(nav)
-nav = bpy.data.objects.new("Ventanilla_Oficina", None)
-nav.empty_display_type = 'SINGLE_ARROW'; nav.empty_display_size = 0.5
-nav.location = (S_FRE.p(S_FRE.L / 3).x, YT + 0.7, 0); C_NAV.objects.link(nav)
-print(f"Oficina: {OF_X1-OF_X0:.2f} x {OF_Y1-OF_Y0:.2f} m | puerta en x={XA:.2f}, y={Y_PUERTA_OF:.2f}")
+put("SM_Impresora", (XB - 0.45, Y_FRENTE_MESA + 0.32, 0.75), 0, "Isla_Impresora", C_OFI)
+put("SM_Archivador", (XB - PF_D/2 - 0.26, OF_Y0 + 0.01, 0), math.pi, "Isla_Archivador", C_OFI)
+put("SM_Gabinete_Aereo", (XA + 1.75, OF_Y0 + 0.01, 1.55), math.pi, "Isla_Gabinete_Aereo", C_OFI)
+put("SM_Luminaria_60x120", ((OF_X0 + OF_X1)/2, (OF_Y0 + OF_Y1)/2, RH), math.pi/2, "Isla_Luminaria", C_OFI)
+LUCES.append(((OF_X0 + OF_X1)/2, (OF_Y0 + OF_Y1)/2, 1.2, 0.6, 60))
+print(f"Isla (oficina): {OF_X1-OF_X0:.2f} x {OF_Y1-OF_Y0:.2f} m")
 
 
-# ================================================================== PUERTA DE SALIDA (fin del pasillo de salida - cuadro naranja)
-# Marco de aluminio negro de piso a cielo raso, sobreluz con letrero "G-400", dos hojas de vidrio:
-# la izquierda cerrada con el aviso "PUERTA CERRADA" y la derecha abierta hacia el pasillo.
+# ================================================================== PUERTA DE SALIDA (muro norte del pasillo de salida)
 C_SAL = coll("PUERTA_SALIDA", C_PISO)
 PE, DE, Z_TRE = 0.06, 0.10, 2.25
-Y_PE = Y_FACHADA - T/2
-XS0, XS1 = X_SALIDA0, X_SALIDA1
+Y_PE = Y(131.5)
+YF = Y_PE + T/2
+XS0, XS1 = X(625.5) + T/2, X(747.5) - T/2
 W_HOJA_SAL = (XS1 - XS0 - 2*PE - 0.012) / 2
 H_HOJA_SAL = Z_TRE - PE/2 - 0.015
 
@@ -1012,33 +1144,30 @@ def marco_salida(mb):
     mb.box((xm, Y_PE, RH - PE/2), (XS1 - XS0, DE, PE), pn)
     mb.box((xm, Y_PE, Z_TRE), (XS1 - XS0, DE, PE), pn)
     mb.box((xm, Y_PE, (Z_TRE + RH)/2), (XS1 - XS0 - 2*PE, 0.006, RH - Z_TRE - PE), M["vidrio"])
-    mb.box((xm, Y_PE, 0.005), (XS1 - XS0 - 2*PE, DE + 0.06, 0.01), M["aluminio"])          # umbral
-    # letrero del aula/bloque en la sobreluz
+    mb.box((xm, Y_PE, 0.005), (XS1 - XS0 - 2*PE, DE + 0.06, 0.01), M["aluminio"])
     zc = (Z_TRE + RH) / 2
     mb.box((xm, Y_PE - 0.006, zc), (0.40, 0.006, 0.22), M["gris_claro"])
     mb.box((xm, Y_PE - 0.010, zc), (0.36, 0.004, 0.18), M["letrero"])
     texto(mb, "G-400", (xm, Y_PE - 0.0125, zc - 0.015), 0.085, M["plastico_negro"])
     texto(mb, "BLOQUE G", (xm, Y_PE - 0.0125, zc + 0.058), 0.026, M["verde_espe"])
-    # lector de tarjeta junto a la jamba derecha (lado pasillo)
     mb.box((XS1 - PE - 0.05, Y_PE - DE/2 - 0.015, 1.25), (0.075, 0.03, 0.12), M["plastico_negro"])
     mb.box((XS1 - PE - 0.05, Y_PE - DE/2 - 0.031, 1.27), (0.04, 0.002, 0.04), M["gris_claro"])
 shell("Salida_Marco", marco_salida, C_SAL)
 
 def hoja_vidrio(mb, W=W_HOJA_SAL, H=H_HOJA_SAL, t=0.045, aviso=False):
-    """Hoja de vidrio templado con marco negro. Origen = eje de bisagras; la hoja va hacia +X."""
     pn = M["perfil_negro"]
     for x0, x1 in ((0, 0.06), (W - 0.06, W)):
         mb.box(((x0 + x1)/2, 0, H/2), (x1 - x0, t, H), pn)
     mb.box((W/2, 0, 0.07), (W - 0.12, t, 0.14), pn)
     mb.box((W/2, 0, H - 0.035), (W - 0.12, t, 0.07), pn)
     mb.box((W/2, 0, (0.14 + H - 0.07)/2), (W - 0.12, 0.008, H - 0.21), M["vidrio"])
-    for s in (-1, 1):                                                                       # jaladera vertical
+    for s in (-1, 1):
         mb.cyl((W - 0.11, s*(t/2 + 0.055), 1.05), 0.014, 0.60, M["aluminio"], 12)
         for z in (0.80, 1.30):
             mb.cyl((W - 0.11, s*(t/2 + 0.028), z), 0.008, 0.055, M["aluminio"], 8, 'Y')
-    mb.cyl((W - 0.035, -t/2 - 0.004, 1.00), 0.012, 0.01, M["aluminio"], 12, 'Y')          # cerradura
-    mb.box((0.25, -t/2 - 0.03, H - 0.06), (0.30, 0.05, 0.06), pn)                          # brazo cierrapuertas
-    if aviso:                                                                                # "PUERTA CERRADA"
+    mb.cyl((W - 0.035, -t/2 - 0.004, 1.00), 0.012, 0.01, M["aluminio"], 12, 'Y')
+    mb.box((0.25, -t/2 - 0.03, H - 0.06), (0.30, 0.05, 0.06), pn)
+    if aviso:
         cx, cz, y = W/2, 1.60, -0.006
         mb.box((cx, y, cz), (0.48, 0.002, 0.34), M["letrero"])
         mb.box((cx, y - 0.0015, cz + 0.14), (0.44, 0.002, 0.03), M["verde_espe"])
@@ -1046,63 +1175,568 @@ def hoja_vidrio(mb, W=W_HOJA_SAL, H=H_HOJA_SAL, t=0.045, aviso=False):
         texto(mb, "PUERTA\nCERRADA", (cx, y - 0.0025, cz - 0.03), 0.085, M["plastico_negro"])
 make_asset("SM_Puerta_Vidrio_Hoja", hoja_vidrio)
 ME_HOJA_AVISO = mesh_from("Salida_Hoja_Aviso", lambda mb: hoja_vidrio(mb, aviso=True))
-ob = bpy.data.objects.new("SM_Puerta_Vidrio_Hoja", assets["SM_Puerta_Vidrio_Hoja"])
-ob.location = (-4.0, 1.0 + len(C_ASSETS.objects) * 1.3, 0); C_ASSETS.objects.link(ob)
-try: ob.asset_mark()
-except Exception: pass
-
-put_o(ME_HOJA_AVISO, (XS0 + PE + 0.004, Y_PE, 0.012), 0.0, "Salida_Hoja_Izq_Cerrada", col=C_SAL)
-put_o("SM_Puerta_Vidrio_Hoja", (XS1 - PE - 0.004, Y_PE - DE/2 + 0.02, 0.012), math.radians(180 + 85),
-      "Salida_Hoja_Der_Abierta", col=C_SAL)
+# hojas: bisagra oeste (izquierda, cerrada con aviso) y bisagra este (derecha, abierta hacia el pasillo = sur)
+put(ME_HOJA_AVISO, (XS0 + PE + 0.004, Y_PE, 0.012), 0.0, "Salida_Hoja_Izq_Cerrada", C_SAL)
+put("SM_Puerta_Vidrio_Hoja", (XS1 - PE - 0.004, Y_PE - DE/2 + 0.02, 0.012), math.radians(180 + 85),
+    "Salida_Hoja_Der_Abierta", C_SAL)
 
 def pasillo_salida_detalles(mb):
-    """Barredera verde, dispensador de gel y afiches en el pasillo de salida (como en las fotos)."""
-    y0, y1 = Y_BANDA1, Y_FACHADA - T
+    y0, y1 = Y(361.5), Y_PE - T/2
     for x in (XS0 + 0.006, XS1 - 0.006):
         mb.box((x, (y0 + y1)/2, 0.05), (0.012, y1 - y0, 0.10), M["zocalo_verde"])
-    # dispensador (muro izquierdo)
-    mb.box((XS0 + 0.05, Y_FACHADA - 2.6, 1.30), (0.10, 0.15, 0.24), M["gris_claro"])
-    mb.box((XS0 + 0.101, Y_FACHADA - 2.6, 1.34), (0.004, 0.10, 0.10), M["letrero"])
-    # afiches enmarcados
-    for (x, y, z, w, h, s) in ((XS0 + 0.006, Y_FACHADA - 2.1, 1.70, 0.30, 0.22, 1),
-                               (XS1 - 0.006, Y_FACHADA - 1.6, 1.75, 0.22, 0.30, -1),
-                               (XS1 - 0.006, Y_FACHADA - 1.05, 1.75, 0.22, 0.30, -1),
-                               (XS1 - 0.006, Y_FACHADA - 2.5, 1.55, 0.18, 0.18, -1)):
+    mb.box((XS0 + 0.05, YF - 2.6, 1.30), (0.10, 0.15, 0.24), M["gris_claro"])
+    mb.box((XS0 + 0.101, YF - 2.6, 1.34), (0.004, 0.10, 0.10), M["letrero"])
+    for (x, y, z, w, h, s) in ((XS0 + 0.006, YF - 2.1, 1.70, 0.30, 0.22, 1),
+                               (XS1 - 0.006, YF - 1.6, 1.75, 0.22, 0.30, -1),
+                               (XS1 - 0.006, YF - 1.05, 1.75, 0.22, 0.30, -1),
+                               (XS1 - 0.006, YF - 2.5, 1.55, 0.18, 0.18, -1)):
         mb.box((x, y, z), (0.008, w + 0.02, h + 0.02), M["perfil_negro"])
         mb.box((x + s*0.005, y, z), (0.004, w, h), M["afiche"])
         mb.box((x + s*0.008, y, z + h*0.32), (0.002, w*0.8, h*0.16), M["rojo"])
 shell("Salida_Pasillo_Detalles", pasillo_salida_detalles, C_SAL)
+print(f"Salida: vano {XS1-XS0:.2f} m, hojas {W_HOJA_SAL:.2f} x {H_HOJA_SAL:.2f} m")
 
-def salida_exterior(mb):
-    """Descanso exterior de 2 m tras la puerta (para que el vano no dé al vacío)."""
-    rect_floor(mb, XS0 - 0.5, Y_FACHADA, XS1 + 0.5, Y_FACHADA + 2.0)
-shell("Salida_Exterior_Piso", salida_exterior, C_SAL)
-print(f"Puerta de salida: vano {XS1-XS0:.2f} m, hojas {W_HOJA_SAL:.2f} x {H_HOJA_SAL:.2f} m en y={Y_PE:.2f}")
+
+# ================================================================== PLANTA 4 — GALERÍAS PERIMETRALES, POZO CENTRAL, H-400 Y SALIDAS
+# Malla estructural 4 x 4 módulos de 6.0 m = 24.0 x 24.0 m, alineada con el muro oeste de G406 y la fachada norte de G-400.
+# Pozo central abierto de 12.0 x 12.0 m (solo antepecho y columnas; sin tragaluz todavía). Salidas NO y SE con 4 gradas (sin nombres de bloque).
+C_HALL = coll("PLANTA4_HALL", C_PISO)
+BAY = 6.0
+H_X0 = X(330.5)
+H_X1 = H_X0 + 4 * BAY
+H_Y0 = Y(131.5)
+H_Y1 = H_Y0 + 4 * BAY
+V_X0, V_X1 = H_X0 + BAY, H_X0 + 3 * BAY
+V_Y0, V_Y1 = H_Y0 + BAY, H_Y0 + 3 * BAY
+G400_CX = (XS0 + XS1) / 2
+H400_CX = (H_X0 + H_X1) - G400_CX
+W_H400 = XS1 - XS0
+NW_Y0, NW_Y1 = H_Y1 - 4.4, H_Y1 - 0.8
+SE_Y0, SE_Y1 = H_Y0 + 0.8, H_Y0 + 4.4
+SW_D0, SW_D1 = H_Y0 + 1.4, H_Y0 + 3.2
+NE_D0, NE_D1 = H_Y1 - 3.2, H_Y1 - 1.4
+
+HALL_RECTS = [
+    (H_X0, H_Y0, H_X1, V_Y0),      # Galería Sur
+    (H_X0, V_Y1, H_X1, H_Y1),      # Galería Norte
+    (H_X0, V_Y0, V_X0, V_Y1),      # Galería Oeste
+    (V_X1, V_Y0, H_X1, V_Y1),      # Galería Este
+]
+
+def hall_piso(mb):
+    for r in HALL_RECTS:
+        rect_floor(mb, *r, juntas=False)
+    # franja oscura perimetral junto a muros (como en las fotos 3-6)
+    f_w = 0.28
+    mb.box(((H_X0 + H_X1)/2, H_Y0 + 0.55, 0.0012), (H_X1 - H_X0 - 0.6, f_w, 0.002), M["piso_franja"])
+    mb.box(((H_X0 + H_X1)/2, H_Y1 - 0.55, 0.0012), (H_X1 - H_X0 - 0.6, f_w, 0.002), M["piso_franja"])
+    mb.box((H_X0 + 0.55, (H_Y0 + H_Y1)/2, 0.0012), (f_w, H_Y1 - H_Y0 - 0.6, 0.002), M["piso_franja"])
+    mb.box((H_X1 - 0.55, (H_Y0 + H_Y1)/2, 0.0012), (f_w, H_Y1 - H_Y0 - 0.6, 0.002), M["piso_franja"])
+shell("Planta4_Piso", hall_piso, C_HALL)
+
+def hall_techo(mb):
+    for r in HALL_RECTS:
+        rect_ceil(mb, *r, grid=False)
+shell("Planta4_Techo", hall_techo, C_HALL)
+
+def hall_estructura(mb):
+    pn, pd, vd, vdo = M["perfil_negro"], M["pared"], M["vidrio"], M["vidrio_oscuro"]
+    ap = M["antepecho_pozo"]
+
+    # Columnas estructurales 4x4 (perímetro exterior + borde del pozo central)
+    col_xs = [H_X0 + i * BAY for i in range(5)]
+    col_ys = [H_Y0 + j * BAY for j in range(5)]
+    for i, cx in enumerate(col_xs):
+        for j, cy in enumerate(col_ys):
+            if i == 2 and j == 2:
+                continue
+            mb.box((cx, cy, RH/2), (0.38, 0.38, RH), ap if (1 <= i <= 3 and 1 <= j <= 3) else pd)
+
+    # Pozo central (12 x 12 m): antepecho perimetral de 1.10 m + viga superior (abierto al centro)
+    pt, ph = 0.22, 1.10
+    for y in (V_Y0 + pt/2, V_Y1 - pt/2):
+        mb.box(((V_X0 + V_X1)/2, y, ph/2), (V_X1 - V_X0, pt, ph), ap)
+        mb.box(((V_X0 + V_X1)/2, y, RH - 0.16), (V_X1 - V_X0, pt, 0.32), ap)
+    for x in (V_X0 + pt/2, V_X1 - pt/2):
+        mb.box((x, (V_Y0 + V_Y1)/2, ph/2), (pt, V_Y1 - V_Y0 - 2*pt, ph), ap)
+        mb.box((x, (V_Y0 + V_Y1)/2, RH - 0.16), (pt, V_Y1 - V_Y0 - 2*pt, 0.32), ap)
+
+    # Franja de losa de entrepiso (z = RH .. RH + 0.30) para sellar juntas entre pisos
+    SLAB = 0.30
+    def losa_perimetro(x0, y0, x1, y1, m_=ap):
+        mb.box(((x0+x1)/2, y0, RH + SLAB/2), (x1 - x0 + T, T, SLAB), m_)
+        mb.box(((x0+x1)/2, y1, RH + SLAB/2), (x1 - x0 + T, T, SLAB), m_)
+        mb.box((x0, (y0+y1)/2, RH + SLAB/2), (T, y1 - y0, SLAB), m_)
+        mb.box((x1, (y0+y1)/2, RH + SLAB/2), (T, y1 - y0, SLAB), m_)
+    losa_perimetro(H_X0, H_Y0, H_X1, H_Y1, pd)
+    losa_perimetro(V_X0 + pt/2, V_Y0 + pt/2, V_X1 - pt/2, V_Y1 - pt/2, ap)
+    losa_perimetro(0.0, 0.0, X(1050.5), Y(361.5), pd)
+    losa_perimetro(X(330.5), Y(361.5), X(1042.5), Y(131.5), pd)
+    # Columnas también cubren el espesor de losa (RH .. RH + SLAB)
+    for i, cx in enumerate(col_xs):
+        for j, cy in enumerate(col_ys):
+            if i == 2 and j == 2: continue
+            mb.box((cx, cy, RH + SLAB/2), (0.38, 0.38, SLAB), ap if (1 <= i <= 3 and 1 <= j <= 3) else pd)
+
+    def tramo_ventana_h(x0, x1, y, vidrio_mat=vd):
+        if x1 - x0 < 0.2: return
+        mb.box(((x0+x1)/2, y, 0.475), (x1-x0, T, 0.95), pd)
+        mb.box(((x0+x1)/2, y, RH - 0.10), (x1-x0, T, 0.20), pd)
+        mb.box(((x0+x1)/2, y, 0.975), (x1-x0, 0.08, 0.05), pn)
+        mb.box(((x0+x1)/2, y, 2.475), (x1-x0, 0.08, 0.05), pn)
+        n_m = max(1, round((x1 - x0) / 1.5))
+        for k in range(n_m + 1):
+            xm = x0 + k * (x1 - x0) / n_m
+            mb.box((xm, y, 1.725), (0.045, 0.08, 1.50), pn)
+        mb.box(((x0+x1)/2, y, 1.725), (x1-x0 - 0.05, 0.008, 1.45), vidrio_mat)
+
+    def tramo_ventana_v(y0, y1, x, vidrio_mat=vd):
+        if y1 - y0 < 0.2: return
+        mb.box((x, (y0+y1)/2, 0.475), (T, y1-y0, 0.95), pd)
+        mb.box((x, (y0+y1)/2, RH - 0.10), (T, y1-y0, 0.20), pd)
+        mb.box((x, (y0+y1)/2, 0.975), (0.08, y1-y0, 0.05), pn)
+        mb.box((x, (y0+y1)/2, 2.475), (0.08, y1-y0, 0.05), pn)
+        n_m = max(1, round((y1 - y0) / 1.5))
+        for k in range(n_m + 1):
+            ym = y0 + k * (y1 - y0) / n_m
+            mb.box((x, ym, 1.725), (0.08, 0.045, 1.50), pn)
+        mb.box((x, (y0+y1)/2, 1.725), (0.008, y1-y0 - 0.05, 1.45), vidrio_mat)
+
+    def puerta_doble_cerrada_v(y0, y1, x):
+        ym = (y0 + y1) / 2
+        mb.box((x, y0 + 0.03, RH/2), (0.10, 0.06, RH), pn)
+        mb.box((x, y1 - 0.03, RH/2), (0.10, 0.06, RH), pn)
+        mb.box((x, ym, 2.25), (0.10, y1 - y0, 0.06), pn)
+        mb.box((x, ym, RH - 0.03), (0.10, y1 - y0, 0.06), pn)
+        mb.box((x, ym, 1.12), (0.045, 0.06, 2.20), pn)
+        mb.box((x, ym, 1.12), (0.008, y1 - y0 - 0.12, 2.15), vdo)
+        mb.box((x, ym, 2.47), (0.008, y1 - y0 - 0.12, 0.36), vd)
+
+    # Muro Sur extensión (al este de G401 hasta esquina SE)
+    tramo_ventana_h(X(1042.5) + T/2, H_X1, H_Y0, vd)
+
+    # Muro Norte (H-400 + ventanales oscuros + ventanal panorámico NO)
+    h_x0, h_x1 = H400_CX - W_H400/2, H400_CX + W_H400/2
+    tramo_ventana_h(H_X0, H_X0 + BAY, H_Y1, vd)
+    tramo_ventana_h(H_X0 + BAY, h_x0 - 0.35, H_Y1, vdo)
+    mb.box((h_x0 - 0.175, H_Y1, RH/2), (0.35, T, RH), pd)
+    mb.box((h_x1 + 0.175, H_Y1, RH/2), (0.35, T, RH), pd)
+    tramo_ventana_h(h_x1 + 0.35, H_X1, H_Y1, vdo)
+    # Puerta doble cerrada de H-400 (marco negro + vidrio oscuro + rótulo H-400)
+    mb.box((h_x0 + 0.03, H_Y1, RH/2), (0.06, 0.10, RH), pn)
+    mb.box((h_x1 - 0.03, H_Y1, RH/2), (0.06, 0.10, RH), pn)
+    mb.box((H400_CX, H_Y1, 2.25), (W_H400, 0.10, 0.06), pn)
+    mb.box((H400_CX, H_Y1, RH - 0.03), (W_H400, 0.10, 0.06), pn)
+    mb.box((H400_CX, H_Y1, 1.12), (0.06, 0.045, 2.20), pn)
+    mb.box((H400_CX, H_Y1, 1.12), (W_H400 - 0.12, 0.008, 2.15), vdo)
+    mb.box((H400_CX, H_Y1, 2.47), (W_H400 - 0.12, 0.006, 0.36), vd)
+    mb.box((H400_CX, H_Y1 - 0.055, 2.47), (0.38, 0.006, 0.20), M["letrero"])
+    texto(mb, "H-400", (H400_CX, H_Y1 - 0.060, 2.47), 0.085, M["plastico_negro"])
+    # Letrero "H  Aulas" y bote rojo junto a H-400 (foto 3)
+    mb.box((H400_CX - 3.6, H_Y1 - 0.09, 2.25), (1.35, 0.02, 0.34), M["letrero"])
+    mb.box((H400_CX - 4.05, H_Y1 - 0.102, 2.25), (0.36, 0.005, 0.30), M["verde_espe"])
+    texto(mb, "H", (H400_CX - 4.05, H_Y1 - 0.108, 2.25), 0.16, M["letrero"])
+    texto(mb, "AULAS", (H400_CX - 3.35, H_Y1 - 0.106, 2.25), 0.09, M["plastico_negro"])
+    mb.box((h_x1 + 0.70, H_Y1 - 0.26, 0.38), (0.42, 0.34, 0.76), M["rojo"])
+
+    # Fachada exterior de G-400 mirando hacia el norte (Galería Sur, fotos 6 y 7)
+    mb.box((G400_CX, H_Y0 + 0.055, 2.47), (0.40, 0.006, 0.22), M["letrero"])
+    texto(mb, "G-400", (G400_CX, H_Y0 + 0.060, 2.47), 0.085, M["plastico_negro"], rot_z=math.pi)
+    placa(mb, XS1 + 0.45, H_Y0 + T/2, 2.00, (0, 1), "LABORATORIOS\nG401 - G406", w=0.56, h=0.34, size=0.048)
+
+    # Muro Oeste (puerta doble SO + ventanas panorámicas + salida gradas NO)
+    mb.box((H_X0, (H_Y0 + SW_D0)/2, RH/2), (T, SW_D0 - H_Y0, RH), pd)
+    puerta_doble_cerrada_v(SW_D0, SW_D1, H_X0)
+    mb.box((H_X0, (SW_D1 + V_Y0)/2, RH/2), (T, V_Y0 - SW_D1, RH), pd)
+    tramo_ventana_v(V_Y0, V_Y1, H_X0, vd)
+    mb.box((H_X0, (V_Y1 + NW_Y0)/2, RH/2), (T, NW_Y0 - V_Y1, RH), pd)
+    mb.box((H_X0, (NW_Y1 + H_Y1)/2, RH/2), (T, H_Y1 - NW_Y1, RH), pd)
+
+    # Muro Este (salida gradas SE + ventanas panorámicas + puerta doble NE)
+    mb.box((H_X1, (H_Y0 + SE_Y0)/2, RH/2), (T, SE_Y0 - H_Y0, RH), pd)
+    mb.box((H_X1, (SE_Y1 + V_Y0)/2, RH/2), (T, V_Y0 - SE_Y1, RH), pd)
+    tramo_ventana_v(V_Y0, V_Y1, H_X1, vd)
+    mb.box((H_X1, (V_Y1 + NE_D0)/2, RH/2), (T, NE_D0 - V_Y1, RH), pd)
+    puerta_doble_cerrada_v(NE_D0, NE_D1, H_X1)
+    mb.box((H_X1, (NE_D1 + H_Y1)/2, RH/2), (T, H_Y1 - NE_D1, RH), pd)
+
+    # Estación de 3 tachos de reciclaje (verde, azul, negro) junto a cada acceso de gradas + letrero verde SALIDA
+    def estacion_reciclaje(x_wall, y_c, dir_in):
+        # x_wall: cara interior del muro; dir_in: +1 mira al Este, -1 mira al Oeste
+        x_b = x_wall + dir_in * 0.22
+        mb.box((x_b, y_c, 0.96), (0.04, 1.10, 0.28), M["pared_blanca"])       # cartel superior blanco
+        for dy in (-0.54, 0.54):
+            mb.box((x_b, y_c + dy, 0.56), (0.03, 0.03, 1.12), M["pared_blanca"])
+        for dy, tm in ((-0.34, M["verde_senal"]), (0.0, M["azul_tacho"]), (0.34, M["plastico_negro"])):
+            mb.box((x_b, y_c + dy, 0.36), (0.28, 0.26, 0.72), tm)
+        # letrero verde SALIDA sobre el vano de gradas mirando al pasillo
+    estacion_reciclaje(H_X0 + T/2, NW_Y0 - 0.85, +1)
+    estacion_reciclaje(H_X1 - T/2, SE_Y1 + 0.85, -1)
+
+    for (x_borde, y0, y1, dir_x) in ((H_X0, NW_Y0, NW_Y1, -1), (H_X1, SE_Y0, SE_Y1, +1)):
+        fx = -dir_x
+        rz = math.atan2(0, fx) + math.pi/2
+        xs = x_borde + fx * 0.12
+        mb.box((xs, (y0+y1)/2, 2.40), (0.72, 0.015, 0.24), M["verde_senal"], rot_z=rz)
+        texto(mb, "SALIDA", (xs + fx*0.012, (y0+y1)/2, 2.40), 0.11, M["letrero"], rot_z=rz)
+
+shell("Planta4_Estructura", hall_estructura, C_HALL)
+
+# Luminarias en las 4 galerías de Planta 4
+HALL_LUCES = []
+for lx in (H_X0 + 3.0, H_X0 + 9.0, H_X0 + 15.0, H_X0 + 21.0):
+    HALL_LUCES.append((lx, H_Y0 + 3.0, 1))
+    HALL_LUCES.append((lx, H_Y1 - 3.0, 1))
+for ly in (V_Y0 + 3.0, V_Y0 + 9.0):
+    HALL_LUCES.append((H_X0 + 3.0, ly, 0))
+    HALL_LUCES.append((H_X1 - 3.0, ly, 0))
+for (lx, ly, rot) in HALL_LUCES:
+    put("SM_Luminaria_60x120", (lx, ly, RH), math.pi/2 if rot else 0.0, "Planta4_Luminaria", C_HALL)
+    LUCES.append((lx, ly, 1.2 if rot else 0.6, 0.6 if rot else 1.2, 85))
+
+# Mesas y sillas de estudio en las galerías Sur y Norte (fotos 3, 4 y 6)
+for idx, tx in enumerate((H_X0 + 2.8, H_X0 + 4.9, H_X0 + 15.2, H_X0 + 17.5)):
+    put("SM_Mesa_180x60", (tx, H_Y0 + 0.55, 0), 0.0, f"Planta4_Mesa_Sur_{idx+1}", C_HALL, scale=(0.82, 1.0, 1.0))
+    put("SM_Silla", (tx, H_Y0 + 0.25, 0), 0.0, f"Planta4_Silla_Sur_{idx+1}", C_HALL)
+for idx, tx in enumerate((H_X0 + 8.6, H_X0 + 10.6, H_X0 + 19.2, H_X0 + 21.4)):
+    put("SM_Mesa_180x60", (tx, H_Y1 - 0.55, 0), math.pi, f"Planta4_Mesa_Norte_{idx+1}", C_HALL, scale=(0.82, 1.0, 1.0))
+    put("SM_Silla", (tx, H_Y1 - 0.25, 0), math.pi, f"Planta4_Silla_Norte_{idx+1}", C_HALL)
+
+# Flechas de evacuación en piso de Planta 4 (Galería Sur -> SE, Galería Norte -> NO)
+FLECHAS_HALL = [
+    (G400_CX, H_Y0 + 1.2, 0),
+    (G400_CX + 0.45, H_Y0 + 2.6, 45),
+] + [(G400_CX + 1.85 + k * 1.75, H_Y0 + 2.9, 90) for k in range(7)] + [
+    (H_X1 - 0.65, (SE_Y0 + SE_Y1)/2, 90),
+    (H400_CX, H_Y1 - 1.2, 180),
+    (H400_CX - 0.45, H_Y1 - 2.6, 225),
+] + [(H400_CX - 1.85 - k * 1.75, H_Y1 - 2.9, 270) for k in range(7)] + [
+    (H_X0 + 0.65, (NW_Y0 + NW_Y1)/2, 270),
+]
+for i, (fx, fy, hd) in enumerate(FLECHAS_HALL):
+    put("SM_Flecha_Evacuacion", (fx, fy, 0.001), -math.radians(hd), f"Flecha_Hall_{i+1:02d}", C_HALL)
+print(f"Planta 4 Hall: {H_X1-H_X0:.2f} x {H_Y1-H_Y0:.2f} m | Pozo {V_X1-V_X0:.2f} x {V_Y1-V_Y0:.2f} m")
+
+
+# ================================================================== RÓTULOS DE LAS PUERTAS (lado pasillo)
+def rotulos(mb):
+    for d in DOORS:
+        cx, cy = d["centro"]
+        fx, fy = d["pasillo"]
+        txt = d["rotulo"]
+        two = "\n" in txt
+        placa(mb, cx + fx*T/2, cy + fy*T/2, 2.40, (fx, fy), txt,
+              w=0.50 if two else 0.42, h=0.17 if two else 0.15, size=0.05 if two else 0.075)
+shell("Rotulos_Puertas", rotulos, C_MUROS)
+
+# ================================================================== MUROS (todos los ejes del plano, con vanos y ventanas)
+def muros(mb):
+    for wid, w in WALLS.items():
+        if wid != "Pared_Pasillo":
+            build_wall(mb, w, M["pared"])
+shell("Muros", muros, C_MUROS)
+shell("Pared_Pasillo", lambda mb: build_wall(mb, WALLS["Pared_Pasillo"], M["pared"]), C_MUROS)
+
+
+# ================================================================== PISOS SUPERIORES (3 pisos idénticos encima -> 4 pisos en total)
+N_PISOS = 4
+H_PISO = RH + 0.30          # 3.00 m piso a piso (2.70 m libre + 0.30 m losa de entrepiso)
+
+base_objs = list(C_PISO.all_objects)
+for piso_idx in range(2, N_PISOS + 1):
+    dz = (piso_idx - 1) * H_PISO
+    C_UP = coll(f"PISO_{piso_idx:02d}", C_PISO)
+    mapa = {}
+    for ob in base_objs:
+        nob = bpy.data.objects.new(f"P{piso_idx}_{ob.name}", ob.data)  # malla compartida (instancia liviana)
+        nob.location = ob.location.copy()
+        nob.rotation_euler = ob.rotation_euler.copy()
+        nob.scale = ob.scale.copy()
+        if ob.type == 'EMPTY':
+            nob.empty_display_type = ob.empty_display_type
+            nob.empty_display_size = ob.empty_display_size
+        C_UP.objects.link(nob)
+        mapa[ob] = nob
+    for ob, nob in mapa.items():
+        if ob.parent in mapa:
+            nob.parent = mapa[ob.parent]
+        else:
+            nob.location.z += dz
+
+# ================================================================== GRADAS EN U (IDA Y VUELTA) ENTRE LOS 4 PISOS + ASCENSOR (según foto)
+C_GRADAS = coll("GRADAS_ENTRE_PISOS", C_PISO)
+
+def caja_gradas(mb, x_borde, yc, dir_x):
+    """
+    Caja de escaleras en U de 4 pisos (z = 0, 3, 6, 9 m) junto a cada salida (SE y NO).
+    Coordenadas locales: u = hacia afuera (dir_x), v = derecha mirando hacia la grada desde el hall.
+    - Mitad derecha (+v): primer tramo sube (9 gradas) hacia el descanso intermedio (+1.50 m).
+    - Mitad izquierda (-v): segundo tramo sube de vuelta (9 gradas) hasta el piso superior (+3.00 m).
+    - Junto al costado derecho: puerta metálica de ascensor en cada piso.
+    """
+    vy = -dir_x                         # dir_x=+1 (Este) -> derecha=-Y; dir_x=-1 (Oeste) -> derecha=+Y
+    W_ST = 3.60                         # ancho interior de la caja de gradas (v: -1.80 .. +1.80)
+    U_VEST = 1.15                       # vestíbulo de entrada antes del primer escalón
+    N_P = 9                             # 9 escalones por subtramo (18 por piso -> contrahuella 16.67 cm)
+    HUELLA = 0.28                       # 9 * 0.28 = 2.52 m
+    CONTRA = H_PISO / (2 * N_P)         # 0.1667 m
+    U_MID = U_VEST + N_P * HUELLA       # 3.67 m
+    U_BACK = U_MID + 1.48               # 5.15 m (descanso intermedio de 1.48 m)
+    H_TOT = N_PISOS * H_PISO            # 12.00 m
+    V_PAR = 0.10                        # semiespesor del murete divisor central (0.20 m total)
+    W_TR = W_ST/2 - V_PAR               # ancho de cada tramo = 1.70 m
+    V_DER = V_PAR + W_TR/2              # +0.95 m (tramo inferior que sube)
+    V_IZQ = -(V_PAR + W_TR/2)           # -0.95 m (tramo superior que regresa)
+    ANG_R = math.atan2(H_PISO/2, N_P * HUELLA)   # ángulo de rampa (~30.8°)
+    L_R = math.hypot(N_P * HUELLA, H_PISO/2)
+
+    def b(uc, vc, zc, su, sv, sz, mat_, tilt_u=0.0):
+        # tilt_u > 0 inclina +u hacia +Z
+        wx = x_borde + dir_x * uc
+        wy = yc + vy * vc
+        # Rotación alrededor del eje Y global: rot_y = -dir_x * tilt_u sube +u hacia +Z
+        mb.box((wx, wy, zc), (su, sv, sz), mat_, rot_y=-dir_x * tilt_u)
+
+    # Muros envolventes de la caja (izquierdo, derecho con hueco de ascensor, fondo con ventanal y techo superior)
+    b(U_BACK/2, -W_ST/2 - T/2, H_TOT/2, U_BACK + T, T, H_TOT, M["pared"])
+    b(U_BACK/2, +W_ST/2 + T/2, H_TOT/2, U_BACK + T, T, H_TOT, M["pared"])
+    # Muro posterior con franja central de vidrio (iluminación de escaleras, como en la foto)
+    b(U_BACK + T/2, -W_ST/2 + 0.45, H_TOT/2, T, 0.90, H_TOT, M["pared"])
+    b(U_BACK + T/2, +W_ST/2 - 0.45, H_TOT/2, T, 0.90, H_TOT, M["pared"])
+    b(U_BACK + T/2, 0.0, H_TOT/2, 0.04, W_ST - 1.80, H_TOT - 0.60, M["vidrio"])
+    b(U_BACK + T/2, 0.0, 0.15, T, W_ST, 0.30, M["pared"])
+    b(U_BACK + T/2, 0.0, H_TOT - 0.15, T, W_ST, 0.30, M["pared"])
+    # Techo superior de la torre de gradas
+    b(U_BACK/2, 0.0, H_TOT + 0.12, U_BACK + 2*T, W_ST + 2*T, 0.24, M["cielo"])
+
+    # Vestíbulo de cada piso + puerta de ascensor en el muro derecho
+    for f in range(N_PISOS):
+        zf = f * H_PISO
+        # Piso del vestíbulo (u = 0 .. U_VEST) + franja guía oscura
+        b(U_VEST/2, 0.0, zf - 0.10, U_VEST + 0.10, W_ST, 0.20, M["piso"])
+        b(0.22, 0.0, zf + 0.002, 0.24, W_ST - 0.10, 0.004, M["piso_franja"])
+        # Losa inferior bajo el primer piso para cubrir hueco (desde U_VEST sin solapar con vestíbulo)
+        if f == 0:
+            b((U_VEST + U_BACK)/2, 0.0, -0.10, U_BACK - U_VEST, W_ST, 0.20, M["piso"])
+        # Puerta metálica de ascensor en muro derecho del vestíbulo (como a la derecha de la foto)
+        if U_VEST >= 1.0:
+            u_asc = 0.58
+            b(u_asc, W_ST/2 - 0.01, zf + 1.08, 0.98, 0.04, 2.16, M["perfil_negro"])
+            b(u_asc - 0.22, W_ST/2 - 0.032, zf + 1.06, 0.42, 0.015, 2.08, M["acero_ascensor"])
+            b(u_asc + 0.22, W_ST/2 - 0.032, zf + 1.06, 0.42, 0.015, 2.08, M["acero_ascensor"])
+        # Cielo raso del vestíbulo (en el último piso) o viga de borde
+        if f == N_PISOS - 1:
+            # Baranda de seguridad en el último piso sobre el hueco de la rama derecha
+            b(U_VEST, V_DER, zf + 0.50, 0.14, W_TR, 1.00, M["antepecho_pozo"])
+            b(U_VEST, V_DER, zf + 1.02, 0.16, W_TR + 0.04, 0.045, M["perfil_negro"])
+            b(U_VEST, 0.0, zf + 0.50, 0.16, 0.20, 1.00, M["antepecho_pozo"])
+
+    # 3 tramos completos en U entre los 4 pisos (0->3, 3->6, 6->9 m)
+    for f in range(N_PISOS - 1):
+        zf = f * H_PISO
+        zmid = zf + H_PISO / 2.0
+        # --- Tramo 1 (derecha, sube de zf a zmid desde U_VEST hasta U_MID) ---
+        for k in range(N_P):
+            uk = U_VEST + (k + 0.5) * HUELLA
+            zk_top = zf + (k + 1) * CONTRA
+            b(uk, V_DER, zk_top - CONTRA/2, HUELLA + 0.01, W_TR, CONTRA, M["piso"])
+            # perfil antideslizante oscuro en el borde del escalón
+            b(uk - HUELLA/2 + 0.02, V_DER, zk_top + 0.002, 0.035, W_TR - 0.02, 0.005, M["plastico_negro"])
+        # Losa inclinada (rampa) debajo del tramo 1
+        b((U_VEST + U_MID)/2, V_DER, (zf + zmid)/2 - 0.14, L_R, W_TR, 0.18, M["pared_blanca"], tilt_u=+ANG_R)
+        # Murete divisor beige + pasamanos negro en rampa 1 (exacto como en la foto)
+        b((U_VEST + U_MID)/2, 0.0, (zf + zmid)/2 + 0.42, L_R + 0.12, 2*V_PAR, 0.90, M["pared"], tilt_u=+ANG_R)
+        b((U_VEST + U_MID)/2, 0.0, (zf + zmid)/2 + 0.89, L_R + 0.18, 2*V_PAR + 0.04, 0.05, M["perfil_negro"], tilt_u=+ANG_R)
+        # Poste metálico vertical al pie de la baranda (como en la foto)
+        b(U_VEST - 0.02, 0.0, zf + 0.48, 0.05, 0.05, 0.96, M["aluminio"])
+        # Pasamanos lateral en el muro derecho
+        b((U_VEST + U_MID)/2, W_ST/2 - 0.06, (zf + zmid)/2 + 0.92, L_R, 0.04, 0.04, M["perfil_negro"], tilt_u=+ANG_R)
+
+        # --- Descanso intermedio (u = U_MID .. U_BACK, z = zmid) ---
+        b((U_MID + U_BACK)/2, 0.0, zmid - 0.10, U_BACK - U_MID, W_ST, 0.20, M["piso"])
+
+        # --- Tramo 2 (izquierda, regresa subiendo de zmid a zf+H_PISO desde U_MID hacia U_VEST) ---
+        for k in range(N_P):
+            uk = U_MID - (k + 0.5) * HUELLA
+            zk_top = zmid + (k + 1) * CONTRA
+            b(uk, V_IZQ, zk_top - CONTRA/2, HUELLA + 0.01, W_TR, CONTRA, M["piso"])
+            b(uk + HUELLA/2 - 0.02, V_IZQ, zk_top + 0.002, 0.035, W_TR - 0.02, 0.005, M["plastico_negro"])
+        # Losa inclinada blanca debajo del tramo 2 (visible a la izquierda en la foto!)
+        b((U_VEST + U_MID)/2, V_IZQ, (zmid + zf + H_PISO)/2 - 0.14, L_R, W_TR, 0.18, M["pared_blanca"], tilt_u=-ANG_R)
+        # Murete divisor + pasamanos negro en rampa 2
+        b((U_VEST + U_MID)/2, 0.0, (zmid + zf + H_PISO)/2 + 0.42, L_R + 0.12, 2*V_PAR, 0.90, M["pared"], tilt_u=-ANG_R)
+        b((U_VEST + U_MID)/2, 0.0, (zmid + zf + H_PISO)/2 + 0.89, L_R + 0.18, 2*V_PAR + 0.04, 0.05, M["perfil_negro"], tilt_u=-ANG_R)
+        # Pasamanos lateral en el muro izquierdo
+        b((U_VEST + U_MID)/2, -W_ST/2 + 0.06, (zmid + zf + H_PISO)/2 + 0.92, L_R, 0.04, 0.04, M["perfil_negro"], tilt_u=-ANG_R)
+
+shell("Gradas_NO", lambda mb: caja_gradas(mb, H_X0, (NW_Y0 + NW_Y1)/2, -1), C_GRADAS)
+shell("Gradas_SE", lambda mb: caja_gradas(mb, H_X1, (SE_Y0 + SE_Y1)/2, +1), C_GRADAS)
+print(f"Edificio: {N_PISOS} pisos idénticos (H_PISO={H_PISO:.2f} m, altura total {N_PISOS*H_PISO:.2f} m) + 2 cajas de gradas en U")
+
+
+# ================================================================== NAVEGACIÓN PARA EL NPC
+NODOS = {}      # nombre -> (x, y, tipo)
+ARISTAS = set()
+def nodo(nombre, x, y, tipo):
+    NODOS[nombre] = (round(x, 3), round(y, 3), tipo)
+    empty(nombre, (x, y, 0), tipo='SPHERE' if tipo == "pasillo" else 'SINGLE_ARROW', size=0.25 if tipo == "pasillo" else 0.4)
+def arista(a, b):
+    ARISTAS.add(tuple(sorted((a, b))))
+
+PASILLO_NODOS_PX = {
+    "Nav_Pasillo_01": (215, 479), "Nav_Pasillo_02": (300, 479), "Nav_Pasillo_03": (420, 479),
+    "Nav_Pasillo_04": (527, 440), "Nav_Pasillo_05": (600, 397), "Nav_Pasillo_06": (686.5, 397),
+    "Nav_Pasillo_07": (764, 420), "Nav_Pasillo_08": (850, 440), "Nav_Pasillo_09": (891, 384),
+    "Nav_Pasillo_10": (891, 492), "Nav_Pasillo_11": (920, 440),
+    "Nav_Salida_01": (686.5, 300), "Nav_Salida_02": (686.5, 200), "Nav_Salida_Puerta": (686.5, 150),
+}
+for n, (px, py) in PASILLO_NODOS_PX.items():
+    nodo(n, X(px), Y(py), "pasillo")
+nodo("Nav_Salida_Exterior", (XS0 + XS1)/2, YF + 1.0, "salida")
+for a, b in (("01", "02"), ("02", "03"), ("03", "04"), ("04", "05"), ("05", "06"), ("06", "07"), ("07", "08"),
+             ("08", "09"), ("08", "10"), ("09", "11"), ("10", "11")):
+    arista(f"Nav_Pasillo_{a}", f"Nav_Pasillo_{b}")
+for a, b in (("Nav_Pasillo_06", "Nav_Salida_01"), ("Nav_Salida_01", "Nav_Salida_02"),
+             ("Nav_Salida_02", "Nav_Salida_Puerta"), ("Nav_Salida_Puerta", "Nav_Salida_Exterior")):
+    arista(a, b)
+CORR = [n for n in NODOS if n.startswith("Nav_Pasillo_")]
+def mas_cercano(x, y):
+    return min(CORR, key=lambda n: (NODOS[n][0] - x)**2 + (NODOS[n][1] - y)**2)
+
+ESPACIOS = []
+for d in DOORS:
+    cx, cy = d["centro"]; fx, fy = d["pasillo"]
+    na, ni = f"Nav_{d['id']}_Puerta_Pasillo", f"Nav_{d['id']}_Puerta_Interior"
+    nodo(na, cx + fx*0.75, cy + fy*0.75, "puerta")
+    nodo(ni, cx - fx*0.85, cy - fy*0.85, "puerta")
+    arista(na, ni); arista(na, mas_cercano(cx + fx*0.75, cy + fy*0.75))
+    d["nav"] = (na, ni)
+# isla (puerta de vidrio al oeste)
+nodo("Nav_Isla_Puerta_Pasillo", XA - 0.75, Y_PUERTA_OF, "puerta")
+nodo("Nav_Isla_Puerta_Interior", XA + 0.55, Y_PUERTA_OF, "puerta")
+nodo("Nav_Isla_Mostrador_Exterior", S_FRE.p(S_FRE.L / 3).x, YT + 0.75, "punto_interes")
+arista("Nav_Isla_Puerta_Pasillo", "Nav_Isla_Puerta_Interior")
+arista("Nav_Isla_Puerta_Pasillo", mas_cercano(XA - 0.75, Y_PUERTA_OF))
+arista("Nav_Isla_Mostrador_Exterior", mas_cercano(S_FRE.p(S_FRE.L / 3).x, YT + 0.75))
+# puntos dentro de las aulas (pasillo central y zona del docente)
+for cfg in AULAS:
+    ix0, iy0, ix1, iy1 = cfg["interior"]
+    fr = cfg["frente"]
+    cxw, cyw = (ix0 + ix1) / 2, (iy0 + iy1) / 2
+    n1, n2 = f"Nav_{cfg['id']}_Pasillo_Central", f"Nav_{cfg['id']}_Frente_Docente"
+    nodo(n1, cxw, cyw, "aula")
+    if fr == "N":   nodo(n2, cxw, iy1 - 1.45, "aula")
+    elif fr == "S": nodo(n2, cxw, iy0 + 1.45, "aula")
+    elif fr == "E": nodo(n2, ix1 - 1.45, cyw, "aula")
+    else:           nodo(n2, ix0 + 1.45, cyw, "aula")
+    arista(n1, n2); arista(n2, cfg["door"]["nav"][1])
+
+# nodos de navegación en las galerías de Planta 4 y salidas NO / SE
+HALL_NODOS = {
+    "Nav_Hall_Sur_G400":   (G400_CX, H_Y0 + 3.0, "pasillo"),
+    "Nav_Hall_Sur_Mid":    (G400_CX + 6.5, H_Y0 + 3.0, "pasillo"),
+    "Nav_Hall_SE_Esquina": (H_X1 - 3.0, H_Y0 + 2.6, "pasillo"),
+    "Nav_Hall_SE_Salida":  (H_X1 + 1.8, (SE_Y0 + SE_Y1)/2, "salida"),
+    "Nav_Hall_Este_Mid":   (H_X1 - 3.0, (V_Y0 + V_Y1)/2, "pasillo"),
+    "Nav_Hall_NE_Esquina": (H_X1 - 3.0, H_Y1 - 3.0, "pasillo"),
+    "Nav_Hall_Norte_H400": (H400_CX, H_Y1 - 3.0, "pasillo"),
+    "Nav_Hall_Norte_Mid":  (H400_CX - 6.5, H_Y1 - 3.0, "pasillo"),
+    "Nav_Hall_NO_Esquina": (H_X0 + 3.0, H_Y1 - 2.6, "pasillo"),
+    "Nav_Hall_NO_Salida":  (H_X0 - 1.8, (NW_Y0 + NW_Y1)/2, "salida"),
+    "Nav_Hall_Oeste_Mid":  (H_X0 + 3.0, (V_Y0 + V_Y1)/2, "pasillo"),
+    "Nav_Hall_SO_Esquina": (H_X0 + 3.0, H_Y0 + 3.0, "pasillo"),
+}
+for hn, (hx, hy, ht) in HALL_NODOS.items():
+    nodo(hn, hx, hy, ht)
+for a, b in (
+    ("Nav_Salida_Exterior", "Nav_Hall_Sur_G400"),
+    ("Nav_Hall_Sur_G400", "Nav_Hall_Sur_Mid"),
+    ("Nav_Hall_Sur_Mid", "Nav_Hall_SE_Esquina"),
+    ("Nav_Hall_SE_Esquina", "Nav_Hall_SE_Salida"),
+    ("Nav_Hall_SE_Esquina", "Nav_Hall_Este_Mid"),
+    ("Nav_Hall_Este_Mid", "Nav_Hall_NE_Esquina"),
+    ("Nav_Hall_NE_Esquina", "Nav_Hall_Norte_H400"),
+    ("Nav_Hall_Norte_H400", "Nav_Hall_Norte_Mid"),
+    ("Nav_Hall_Norte_Mid", "Nav_Hall_NO_Esquina"),
+    ("Nav_Hall_NO_Esquina", "Nav_Hall_NO_Salida"),
+    ("Nav_Hall_NO_Esquina", "Nav_Hall_Oeste_Mid"),
+    ("Nav_Hall_Oeste_Mid", "Nav_Hall_SO_Esquina"),
+    ("Nav_Hall_SO_Esquina", "Nav_Hall_Sur_G400"),
+):
+    arista(a, b)
+
+empty("NPC_Spawn_01", (X(420), Y(479), 0), tipo='CIRCLE', size=0.5)
+empty("NPC_Spawn_02", (X(850), Y(440), 0), tipo='CIRCLE', size=0.5)
+
+# siguiente salto hacia las salidas de Planta 4 (BFS desde SE y NO) -> ruta de evacuación para el NPC
+from collections import deque
+vec = {n: [] for n in NODOS}
+for a, b in ARISTAS:
+    vec[a].append(b); vec[b].append(a)
+sig = {"Nav_Hall_SE_Salida": None, "Nav_Hall_NO_Salida": None}
+q = deque(["Nav_Hall_SE_Salida", "Nav_Hall_NO_Salida"])
+while q:
+    u = q.popleft()
+    for v in vec[u]:
+        if v not in sig:
+            sig[v] = u; q.append(v)
+
+def bounds_m(px):
+    x0, y0, x1, y1 = interior(*px)
+    return [round(x0, 3), round(y0, 3), round(x1, 3), round(y1, 3)]
+ESPACIOS = [dict(id=c["id"], tipo="aula", interior_m=bounds_m(c["ejes"]), puerta=c["door"]["nav"][0],
+                 filas=c["filas"], puestos=c["filas"] * 6) for c in AULAS]
+for d in DOORS:
+    if not any(e["id"] == d["id"] for e in ESPACIOS):
+        ESPACIOS.append(dict(id=d["id"], tipo=d["id"].split("_")[0].lower(), puerta=d["nav"][0]))
+ESPACIOS.append(dict(id="Isla_Oficina_Lab", tipo="oficina", interior_m=[round(OF_X0, 3), round(OF_Y0, 3), round(OF_X1, 3), round(OF_Y1, 3)],
+                     puerta="Nav_Isla_Puerta_Pasillo", mostrador="Nav_Isla_Mostrador_Exterior"))
+NAV_JSON = {
+    "sistema": "Coordenadas de Blender en metros: X = este, Y = norte, Z = arriba. Los mismos puntos están como "
+               "objetos vacíos (Empty) en el FBX/GLB, colección 'Navegacion NPC', con el mismo nombre.",
+    "escala_plano_m_por_px": S,
+    "nodos": {n: dict(x=v[0], y=v[1], z=0.0, tipo=v[2]) for n, v in sorted(NODOS.items())},
+    "aristas": sorted([list(a) for a in ARISTAS]),
+    "evacuacion_siguiente_nodo": {n: sig.get(n) for n in sorted(NODOS)},
+    "espacios": ESPACIOS,
+    "spawn_npc": ["NPC_Spawn_01", "NPC_Spawn_02"],
+    "flechas_evacuacion": [dict(nombre=f"Flecha_Evacuacion_{i+1:02d}", x=round(X(fx), 3), y=round(Y(fy), 3), rumbo_deg=hd)
+                           for i, (fx, fy, hd) in enumerate(FLECHAS)] +
+                          [dict(nombre=f"Flecha_Hall_{i+1:02d}", x=round(fx, 3), y=round(fy, 3), rumbo_deg=hd)
+                           for i, (fx, fy, hd) in enumerate(FLECHAS_HALL)],
+}
+sin_ruta = [n for n in NODOS if n not in sig]
+print("Nodos de navegación:", len(NODOS), "| aristas:", len(ARISTAS), "| sin ruta a la salida:", sin_ruta)
+
+registrar_assets()
+
 
 # ================================================================== LUCES Y CÁMARAS (solo Blender)
 C_RENDER = coll("Render (no exportar)")
-def add_light(name, loc, energy, sx, sy):
-    ld = bpy.data.lights.new(name, 'AREA'); ld.energy = energy
+for (lx, ly, sx, sy, e) in LUCES:
+    ld = bpy.data.lights.new("Luz_Panel", 'AREA'); ld.energy = e
     ld.shape = 'RECTANGLE'; ld.size = sx; ld.size_y = sy
-    ob = bpy.data.objects.new(name, ld); ob.location = loc
+    ob = bpy.data.objects.new("Luz_Panel", ld); ob.location = (lx, ly, RH - 0.06)
     C_RENDER.objects.link(ob)
-for cfg in AULAS:
-    root = bpy.data.objects[f"AULA_{cfg['id']}"]
-    for cx in LUCES_X:
-        for cy in LUCES_Y:
-            p = root.matrix_basis @ Vector((cx, cy, RH - 0.06))
-            add_light("Luz_Panel", p, 70, 1.2, 0.6)
-for (lx, ly) in LUCES_PASILLO:
-    add_light("Luz_Pasillo", (lx, ly, RH - 0.06), 70, 0.6, 1.2)
-for (lx, ly) in LUCES_BANO:
-    add_light("Luz_Bano", (lx, ly, RH - 0.06), 50, 0.6, 0.6)
-add_light("Luz_Oficina", ((OF_X0 + OF_X1)/2, (OF_Y0 + OF_Y1)/2, RH - 0.06), 60, 1.2, 0.6)
+for f in range(N_PISOS):
+    zf = f * H_PISO
+    if f > 0:
+        for (lx, ly, rot) in HALL_LUCES:
+            ld = bpy.data.lights.new(f"Luz_Hall_P{f+1}", 'AREA'); ld.energy = 85
+            ld.shape = 'RECTANGLE'; ld.size = 1.2 if rot else 0.6; ld.size_y = 0.6 if rot else 1.2
+            ob = bpy.data.objects.new(f"Luz_Hall_P{f+1}", ld); ob.location = (lx, ly, zf + RH - 0.06)
+            C_RENDER.objects.link(ob)
+    for (gx, gy) in ((H_X0 - 2.5, (NW_Y0 + NW_Y1)/2), (H_X1 + 2.5, (SE_Y0 + SE_Y1)/2)):
+        ld = bpy.data.lights.new(f"Luz_Gradas_P{f+1}", 'AREA'); ld.energy = 90
+        ld.shape = 'RECTANGLE'; ld.size = 1.6; ld.size_y = 1.6
+        ob = bpy.data.objects.new(f"Luz_Gradas_P{f+1}", ld); ob.location = (gx, gy, zf + RH - 0.10)
+        C_RENDER.objects.link(ob)
 
 cam_d = bpy.data.cameras.new("Camara"); cam_d.lens = 16
 cam = bpy.data.objects.new("Camara_Pasillo", cam_d)
-cam.location = (O1_X1 + 0.6, (O2_Y1 + Y_BANDA1)/2, 1.7)
-d = Vector(((X_SALIDA0+X_SALIDA1)/2 + 2.0, Y_BANDA1 + 1.5, 1.0)) - cam.location
-cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+cam.location = (X(200), Y(479), 1.7)
+dv = Vector((X(686.5), Y(380), 1.1)) - cam.location
+cam.rotation_euler = dv.to_track_quat('-Z', 'Y').to_euler()
 C_RENDER.objects.link(cam)
 scene.camera = cam
 
@@ -1112,6 +1746,10 @@ world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.4
 scene.world = world
 
 # ================================================================== GUARDAR Y EXPORTAR
+import json
+with open(os.path.join(OUT, "navegacion_npc.json"), "w", encoding="utf-8") as fh:
+    json.dump(NAV_JSON, fh, ensure_ascii=False, indent=2)
+
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Piso_Edificio.blend"))
 
 def select_only(objs):
@@ -1136,6 +1774,5 @@ for ob in C_ASSETS.objects:
     ob.location = saved
 
 print("OK ->", OUT)
-print(f"Piso {W_PISO:.2f} x {Y_FACHADA:.2f} m | escala plano {ESC:.3f} m/u | aulas {len(AULAS)} | puestos {total_puestos} | objetos {len(piso_objs)}")
-print("Puertas (x, y mundo):", puntos_puerta)
-print(f"Pasillo: ancho banda {BANDA:.2f} m, junto a Oficina 2 {Y_BANDA1 - O2_Y1:.2f} m, salida {ANCHO_SALIDA:.2f} m")
+print(f"Piso {X(1050.5):.2f} x {Y(131.5):.2f} m | escala {S} m/px | aulas {len(AULAS)} | puestos {total_puestos} | objetos {len(piso_objs)}")
+print("Puertas:", {d['id']: tuple(round(v, 2) for v in d['centro']) for d in DOORS})

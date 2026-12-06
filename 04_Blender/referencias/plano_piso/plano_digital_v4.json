@@ -1,0 +1,94 @@
+{
+  "version": "v4",
+  "unidades": "metros (X = este, Y = norte, Z = arriba)",
+  "bloque_g": {
+    "bounds_m": [
+      0.0,
+      0.0,
+      25.61,
+      17.81
+    ],
+    "aulas_modificadas": {
+      "G406": {
+        "orientacion_estudiantes": "este (+X)",
+        "pizarras_y_docente": "muro este (Salida_Oeste)",
+        "filas": 4,
+        "puestos": 24,
+        "ventanas_norte_hacia_hall": true
+      },
+      "G401": {
+        "orientacion_estudiantes": "oeste (-X)",
+        "pizarras_y_docente": "muro oeste (Salida_Este)",
+        "filas": 4,
+        "puestos": 24,
+        "ventanas_norte_hacia_hall": true
+      }
+    },
+    "aulas_sin_cambios": [
+      "G405",
+      "G404",
+      "G403",
+      "G402"
+    ],
+    "flechas_corregidas_bano": "270 deg (oeste hacia salida G-400)"
+  },
+  "planta_4_hall": {
+    "bounds_m": [
+      6.89,
+      17.81,
+      30.89,
+      41.81
+    ],
+    "modulo_estructural_m": 6.0,
+    "ancho_galerias_m": 6.0,
+    "pozo_central_m": [
+      12.89,
+      23.81,
+      24.89,
+      35.81
+    ],
+    "pozo_detalle": "vacío simple con antepecho de 1.10 m y columnas (sin tragaluz todavía)",
+    "accesos": {
+      "G-400_sur": {
+        "centro_x": 16.146,
+        "y": 17.81,
+        "ancho": 3.022
+      },
+      "H-400_norte": {
+        "centro_x": 21.634,
+        "y": 41.81,
+        "ancho": 3.022
+      },
+      "salida_NO": {
+        "x": 6.89,
+        "y_rango": [
+          37.41,
+          41.01
+        ],
+        "gradas": 4
+      },
+      "salida_SE": {
+        "x": 30.89,
+        "y_rango": [
+          18.61,
+          22.21
+        ],
+        "gradas": 4
+      },
+      "puerta_doble_SO": {
+        "x": 6.89,
+        "y_rango": [
+          19.21,
+          21.01
+        ]
+      },
+      "puerta_doble_NE": {
+        "x": 30.89,
+        "y_rango": [
+          38.61,
+          40.41
+        ]
+      }
+    }
+  }
+}
