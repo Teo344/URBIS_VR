@@ -46,6 +46,12 @@ namespace URBIS.Sesion
         public string estadoLlamaPequena = "C03";
         [Range(0, 1)] public float intensidadLlamaPequena = 0.22f;
 
+        [Header("Jugador")]
+        [Tooltip("Raíz del jugador (XR Origin). Si se deja vacío se busca sola.")]
+        public Transform jugador;
+        [Tooltip("Punto de partida en el curso. Si se deja vacío se usa la posición del jugador al cargar la escena.")]
+        public Transform puntoInicio;
+
         [Header("Sin menú (pruebas)")]
         [Tooltip("Si no hay menú en la escena, inicia la sesión al dar Play con este modo.")]
         public bool iniciarSinMenu = true;
@@ -81,8 +87,12 @@ namespace URBIS.Sesion
         public event Action<ResultadoEleccion> OpcionElegida;
         public event Action<Preferencias> PreferenciasCambiadas;
         public event Action<bool> PausaCambiada;
+        /// <summary>El jugador volvió al punto de partida (al iniciar, repetir o volver al inicio).</summary>
+        public event Action JugadorReubicado;
 
         float _tiempoActivo;
+        Vector3 _posInicio;
+        Quaternion _rotInicio;
         bool _focoIniciado;
         InputAction _pausa;
         RegistroSesion _registro;
@@ -113,6 +123,14 @@ namespace URBIS.Sesion
             _pausa.AddBinding("<XRController>{RightHand}/{MenuButton}");
             _pausa.AddBinding("<Gamepad>/start");
             _pausa.performed += _ => AlternarPausa();
+
+            if (jugador == null)
+            {
+                var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+                if (origin != null) jugador = origin.transform;
+            }
+            if (puntoInicio != null) { _posInicio = puntoInicio.position; _rotInicio = puntoInicio.rotation; }
+            else if (jugador != null) { _posInicio = jugador.position; _rotInicio = jugador.rotation; }
         }
 
         void OnEnable()
@@ -334,6 +352,34 @@ namespace URBIS.Sesion
             _focoIniciado = false;
             if (foco != null) { foco.Reiniciar(); foco.creceSolo = false; }
             if (alarma != null) alarma.Desactivar();
+            ReubicarJugador();
+        }
+
+        /// <summary>Lleva al jugador al punto de partida del curso, mirando hacia donde miraba al empezar.</summary>
+        public void ReubicarJugador()
+        {
+            if (jugador == null) return;
+            // El CharacterController sobrescribe la posición si sigue activo al mover el transform.
+            var cc = jugador.GetComponent<CharacterController>();
+            bool ccActivo = cc != null && cc.enabled;
+            if (ccActivo) cc.enabled = false;
+
+            jugador.SetPositionAndRotation(_posInicio, _rotInicio);
+
+            // Con visor la cabeza no está en el centro del origen (el usuario se movió en su espacio real):
+            // se gira y desplaza el origen para que la cabeza quede sobre el punto y mire al frente.
+            var origin = jugador.GetComponent<Unity.XR.CoreUtils.XROrigin>();
+            if (ModoVR && origin != null && origin.Camera != null)
+            {
+                origin.MatchOriginUpCameraForward(_rotInicio * Vector3.up, _rotInicio * Vector3.forward);
+                var cam = origin.Camera.transform.position;
+                origin.MoveCameraToWorldLocation(new Vector3(_posInicio.x, cam.y, _posInicio.z));
+                var p = jugador.position; p.y = _posInicio.y; jugador.position = p;
+            }
+
+            if (ccActivo) cc.enabled = true;
+            Physics.SyncTransforms();
+            JugadorReubicado?.Invoke();
         }
 
         void ActualizarCrecimientoFuego()

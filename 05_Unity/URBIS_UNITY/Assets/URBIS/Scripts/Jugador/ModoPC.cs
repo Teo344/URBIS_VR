@@ -100,12 +100,20 @@ namespace URBIS.Jugador
 
         void OnEnable()
         {
-            if (gestor != null) gestor.PreferenciasCambiadas += AplicarPreferencias;
+            if (gestor != null)
+            {
+                gestor.PreferenciasCambiadas += AplicarPreferencias;
+                gestor.JugadorReubicado += AlReubicar;
+            }
         }
 
         void OnDisable()
         {
-            if (gestor != null) gestor.PreferenciasCambiadas -= AplicarPreferencias;
+            if (gestor != null)
+            {
+                gestor.PreferenciasCambiadas -= AplicarPreferencias;
+                gestor.JugadorReubicado -= AlReubicar;
+            }
             if (Activo) LiberarCursor();
             _mover?.Disable(); _mirar?.Disable(); _agachar?.Disable();
         }
@@ -164,6 +172,18 @@ namespace URBIS.Jugador
                 float h = Agachado ? Mathf.Min(alturaAgachado, baseOjos) : baseOjos;
                 return Mathf.Max(0.8f, h + _ajusteCm * 0.01f);
             }
+        }
+
+        /// <summary>Al volver al punto de partida: de pie, mirando al frente y sin caída acumulada.</summary>
+        void AlReubicar()
+        {
+            if (!Activo) return;
+            Agachado = false;
+            _velocidadVertical = 0f;
+            _pitch = 0f;
+            _camara.localRotation = Quaternion.identity;
+            _alturaActual = AlturaObjetivo;
+            AjustarAltura(_alturaActual);
         }
 
         void AplicarPreferencias(Preferencias p)
