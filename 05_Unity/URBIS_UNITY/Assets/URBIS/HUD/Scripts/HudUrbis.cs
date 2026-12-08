@@ -1,0 +1,377 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using URBIS.Incendio;
+using URBIS.Menus;
+using URBIS.Sesion;
+
+namespace URBIS.HUD
+{
+    /// <summary>
+    /// HUD de la simulación (bocetos aprobados en 03_Diseno_UX / Claude Design):
+    ///  1 Subtítulos · 2 Aviso de emergencia · 3 Panel de decisión · 4 Pista · 5 Indicador de dirección
+    ///  6 Retroalimentación · 8 Estado y pausa. El resaltado de objetos (7) lo hace AccionCheckpoint y el minimapa, Minimapa.
+    /// En Evaluación se retiran pista, indicador y retroalimentación; subtítulos y avisos siguen siempre.
+    /// Solo lee del GestorSesion: no decide nada del guion.
+    /// </summary>
+    public class HudUrbis : MonoBehaviour
+    {
+        [Header("Fuentes")]
+        public GestorSesion gestor;
+        public ObjetivosRuta objetivos;
+        public FocoIncendio foco;
+        public AlarmaIncendio alarma;
+
+        [Header("Raíces")]
+        public GameObject raizVista;
+        public GameObject minimapaPC;
+
+        [Header("8 · Estado")]
+        public Text estadoTexto;
+        public Text ayudaTexto;
+
+        [Header("2 · Aviso")]
+        public GameObject aviso;
+        public Image avisoIcono;
+        public Text avisoTitulo;
+        public Text avisoDetalle;
+        public Sprite iconoFuego;
+        public Sprite iconoAlarma;
+
+        [Header("5 · Indicador de dirección")]
+        public RectTransform indicador;
+        public RectTransform indicadorFlecha;
+        public Text indicadorTexto;
+        public float anguloIndicador = 40f;
+
+        [Header("6 · Retroalimentación")]
+        public GameObject retro;
+        public Text retroTexto;
+
+        [Header("1 · Subtítulos")]
+        public GameObject subtitulos;
+        public Text subtituloSonido;
+        public Text subtituloLinea;
+        public string sonidoHumo = "[chisporroteo junto a la mesa]";
+
+        [Header("3 · Panel de decisión")]
+        public GameObject panelDecision;
+        public Text decisionEtiqueta;
+        public Text decisionConsigna;
+        public RectTransform decisionOpciones;
+        public Button plantillaOpcion;
+        public GameObject decisionPista;
+        public Text decisionPistaTexto;
+        public Text decisionAyuda;
+        [Tooltip("Checkpoints que se resuelven solo con una acción en el escenario: el panel muestra la consigna sin botones.")]
+        public List<string> estadosSoloAccion = new List<string> { "C00" };
+
+        struct Linea { public string hablante, texto; public float segundos; }
+
+        readonly Queue<Linea> _dialogos = new Queue<Linea>();
+        float _restanteLinea, _restanteSonido, _restanteRetro;
+        readonly List<Button> _botones = new List<Button>();
+        readonly List<string> _idsBotones = new List<string>();
+        readonly Dictionary<Text, (int tamano, Color color)> _baseTextos = new Dictionary<Text, (int, Color)>();
+        Preferencias _prefs = new Preferencias();
+        Transform _cabeza;
+        EtapaFuego _ultimaEtapa = EtapaFuego.Apagado;
+
+        static readonly Regex Dialogo = new Regex(@"([\p{L}][\p{L} ]{1,30}):\s*«([^»]+)»");
+
+        void Awake()
+        {
+            if (gestor == null) gestor = FindAnyObjectByType<GestorSesion>();
+            if (objetivos == null) objetivos = FindAnyObjectByType<ObjetivosRuta>();
+            if (foco == null && gestor != null) foco = gestor.foco;
+            if (alarma == null && gestor != null) alarma = gestor.alarma;
+            foreach (var t in GetComponentsInChildren<Text>(true)) _baseTextos[t] = (t.fontSize, t.color);
+            if (plantillaOpcion != null) plantillaOpcion.gameObject.SetActive(false);
+        }
+
+        void OnEnable()
+        {
+            if (gestor != null)
+            {
+                gestor.EstadoCambiado += AlCambiarEstado;
+                gestor.OpcionElegida += AlElegir;
+                gestor.PreferenciasCambiadas += AplicarPreferencias;
+            }
+            if (alarma != null) alarma.alActivar.AddListener(AlActivarAlarma);
+            if (foco != null) foco.alCambiarEtapa.AddListener(AlCambiarEtapa);
+        }
+
+        void OnDisable()
+        {
+            if (gestor != null)
+            {
+                gestor.EstadoCambiado -= AlCambiarEstado;
+                gestor.OpcionElegida -= AlElegir;
+                gestor.PreferenciasCambiadas -= AplicarPreferencias;
+            }
+            if (alarma != null) alarma.alActivar.RemoveListener(AlActivarAlarma);
+            if (foco != null) foco.alCambiarEtapa.RemoveListener(AlCambiarEtapa);
+        }
+
+        void Start()
+        {
+            if (gestor != null) AplicarPreferencias(gestor.Preferencias);
+            if (gestor != null && gestor.EstadoActual != null) AlCambiarEstado(gestor.EstadoActual, gestor.Motor.OpcionesDelUsuario);
+            Ocultar(retro); Ocultar(aviso); Ocultar(subtitulos);
+            if (indicador != null) indicador.gameObject.SetActive(false);
+        }
+
+        // ---------------------------------------------------------------- eventos de la sesión
+
+        void AlCambiarEstado(EstadoFlujo estado, IReadOnlyList<Opcion> opciones)
+        {
+            if (estado == null) return;
+            ActualizarEstado(estado);
+            ConstruirPanel(estado, opciones);
+            if (gestor.EnCurso && !string.IsNullOrWhiteSpace(estado.Dialogo)) EncolarDialogo(estado.Dialogo);
+        }
+
+        void AlElegir(ResultadoEleccion r)
+        {
+            if (!gestor.MuestraPistas || string.IsNullOrWhiteSpace(r.Feedback) || retro == null) return;
+            retroTexto.text = r.Feedback;
+            _restanteRetro = Mathf.Clamp(2.5f + r.Feedback.Length * 0.04f, 4f, 7f);
+            retro.SetActive(true);
+        }
+
+        void AlActivarAlarma()
+        {
+            if (alarma != null && !string.IsNullOrEmpty(alarma.subtitulo)) Sonido(alarma.subtitulo);
+        }
+
+        void AlCambiarEtapa(EtapaFuego etapa)
+        {
+            if (etapa == EtapaFuego.Humo && _ultimaEtapa == EtapaFuego.Apagado) Sonido(sonidoHumo);
+            _ultimaEtapa = etapa;
+        }
+
+        void Sonido(string texto)
+        {
+            if (subtituloSonido == null) return;
+            subtituloSonido.text = texto;
+            _restanteSonido = 4f;
+        }
+
+        void EncolarDialogo(string dialogo)
+        {
+            var ms = Dialogo.Matches(dialogo);
+            if (ms.Count == 0)
+            {
+                _dialogos.Enqueue(new Linea { texto = dialogo.Trim(), segundos = Duracion(dialogo) });
+                return;
+            }
+            foreach (Match m in ms)
+                _dialogos.Enqueue(new Linea { hablante = m.Groups[1].Value.Trim(), texto = m.Groups[2].Value.Trim(), segundos = Duracion(m.Groups[2].Value) });
+        }
+
+        static float Duracion(string t) => Mathf.Clamp(2.5f + t.Length * 0.055f, 3f, 9f);
+
+        // ---------------------------------------------------------------- construcción
+
+        void ActualizarEstado(EstadoFlujo estado)
+        {
+            if (estadoTexto != null)
+            {
+                string modo = gestor.Modo == ModoSesion.Evaluacion ? "Evaluación" : "Aprendizaje";
+                estadoTexto.text = $"{modo} · {LugarCorto(estado.Lugar)}";
+            }
+            if (ayudaTexto != null)
+                ayudaTexto.text = Plataforma.EsVR
+                    ? "Pausa: botón Menú · Mapa: acerca la muñeca"
+                    : "Pausa: Esc · Mapa: M";
+        }
+
+        static string LugarCorto(string lugar)
+        {
+            if (string.IsNullOrEmpty(lugar)) return "";
+            int coma = lugar.IndexOf(',');
+            string s = coma > 0 && coma + 1 < lugar.Length ? lugar.Substring(coma + 1).Trim() : lugar;
+            return s.Length > 0 ? char.ToUpper(s[0]) + s.Substring(1) : s;
+        }
+
+        void ConstruirPanel(EstadoFlujo estado, IReadOnlyList<Opcion> opciones)
+        {
+            if (panelDecision == null) return;
+            bool aprendizaje = gestor.MuestraPistas;
+
+            if (decisionEtiqueta != null)
+            {
+                string nombre = null;
+                if (estado.Decision != null)
+                    foreach (var d in gestor.Motor.Flujo.Decisiones) if (d.Key == estado.Decision) nombre = d.Value;
+                decisionEtiqueta.text = !aprendizaje ? "ELIGE"
+                    : nombre != null ? "DECISIÓN · " + nombre.ToUpperInvariant() : "ORIENTACIÓN";
+            }
+            if (decisionConsigna != null) decisionConsigna.text = estado.Consigna;
+
+            bool soloAccion = estadosSoloAccion.Contains(estado.Id);
+            _idsBotones.Clear();
+            int n = 0;
+            if (!soloAccion && opciones != null)
+                foreach (var o in opciones)
+                {
+                    var b = Boton(n);
+                    b.GetComponentInChildren<Text>(true).text = o.Texto;
+                    var numero = b.transform.Find("Numero/Texto");
+                    if (numero != null) numero.GetComponent<Text>().text = (n + 1).ToString();
+                    string id = o.Id;
+                    b.onClick.RemoveAllListeners();
+                    b.onClick.AddListener(() => gestor.Elegir(id));
+                    b.gameObject.SetActive(true);
+                    _idsBotones.Add(id);
+                    n++;
+                }
+            for (int i = n; i < _botones.Count; i++) _botones[i].gameObject.SetActive(false);
+
+            bool pista = aprendizaje && !string.IsNullOrWhiteSpace(estado.Pista);
+            if (decisionPista != null) decisionPista.SetActive(pista);
+            if (pista && decisionPistaTexto != null) decisionPistaTexto.text = "<b>Pista.</b> " + estado.Pista;
+
+            if (decisionAyuda != null)
+                decisionAyuda.text = soloAccion
+                    ? "Hazlo en el escenario · " + Plataforma.BotonInteractuar
+                    : Plataforma.EsVR ? "Apunta y pulsa el gatillo" : (n > 0 ? $"Teclas 1 a {n} o clic" : "");
+
+            panelDecision.SetActive(gestor.EnCurso && (n > 0 || soloAccion));
+            AplicarPreferencias(_prefs);
+        }
+
+        Button Boton(int i)
+        {
+            while (_botones.Count <= i)
+            {
+                var b = Instantiate(plantillaOpcion, decisionOpciones);
+                b.name = "Opcion" + (_botones.Count + 1);
+                foreach (var t in b.GetComponentsInChildren<Text>(true))
+                    if (!_baseTextos.ContainsKey(t)) _baseTextos[t] = (t.fontSize, t.color);
+                _botones.Add(b);
+            }
+            return _botones[i];
+        }
+
+        // ---------------------------------------------------------------- cada frame
+
+        void Update()
+        {
+            if (gestor == null) return;
+            bool enCurso = gestor.EnCurso;
+            bool menuAbierto = gestor.Pausada && !gestor.PausaSilenciosa;
+            bool visible = enCurso && !menuAbierto;
+            if (raizVista != null && raizVista.activeSelf != visible) raizVista.SetActive(visible);
+            if (minimapaPC != null) minimapaPC.SetActive(!Plataforma.EsVR);
+            if (panelDecision != null && panelDecision.activeSelf && (!visible || gestor.PausaSilenciosa)) panelDecision.SetActive(false);
+            else if (panelDecision != null && !panelDecision.activeSelf && visible && !gestor.Pausada
+                     && gestor.EstadoActual != null && (_idsBotones.Count > 0 || estadosSoloAccion.Contains(gestor.EstadoActual.Id)))
+                panelDecision.SetActive(true);
+            if (!visible) return;
+
+            float dt = gestor.Pausada ? 0f : Time.deltaTime;
+            ActualizarSubtitulos(dt);
+            ActualizarAviso();
+            ActualizarIndicador();
+
+            if (retro != null && retro.activeSelf && (_restanteRetro -= dt) <= 0f) retro.SetActive(false);
+            TeclasNumericas();
+        }
+
+        void ActualizarSubtitulos(float dt)
+        {
+            if (subtitulos == null) return;
+            if (_restanteLinea > 0f) _restanteLinea -= dt;
+            if (_restanteLinea <= 0f && _dialogos.Count > 0)
+            {
+                var l = _dialogos.Dequeue();
+                subtituloLinea.text = string.IsNullOrEmpty(l.hablante) ? l.texto : $"<b><color=#C4E2CB>{l.hablante}:</color></b> {l.texto}";
+                _restanteLinea = l.segundos;
+            }
+            if (_restanteSonido > 0f) _restanteSonido -= dt;
+
+            bool linea = _restanteLinea > 0f;
+            bool sonido = _restanteSonido > 0f;
+            subtituloLinea.gameObject.SetActive(linea);
+            subtituloSonido.gameObject.SetActive(sonido);
+            subtitulos.SetActive(_prefs.subtitulos && (linea || sonido));
+        }
+
+        void ActualizarAviso()
+        {
+            if (aviso == null) return;
+            string titulo = null, detalle = null; Sprite icono = iconoFuego;
+            if (alarma != null && alarma.Activa) { titulo = "Alarma de incendio"; detalle = "Evacuación en curso"; icono = iconoAlarma; }
+            else if (foco != null && foco.Encendido)
+            {
+                if (foco.Etapa == EtapaFuego.FuegoGrande) { titulo = "El fuego está creciendo"; detalle = "Retírate hacia la salida"; }
+                else if (foco.Etapa == EtapaFuego.Humo) { titulo = "Humo junto a una mesa"; detalle = "La salida sigue libre"; }
+                else { titulo = "Fuego junto a una mesa"; detalle = "Mantén libre tu salida"; }
+            }
+            if (gestor.Motor.Cerrada) titulo = null;
+            bool ver = titulo != null;
+            if (aviso.activeSelf != ver) aviso.SetActive(ver);
+            if (!ver) return;
+            avisoTitulo.text = titulo;
+            avisoDetalle.text = detalle;
+            if (avisoIcono != null && icono != null) avisoIcono.sprite = icono;
+        }
+
+        void ActualizarIndicador()
+        {
+            if (indicador == null) return;
+            var obj = gestor.MuestraPistas && objetivos != null ? objetivos.Actual : null;
+            if (_cabeza == null && Camera.main != null) _cabeza = Camera.main.transform;
+            if (obj == null || _cabeza == null) { indicador.gameObject.SetActive(false); return; }
+
+            Vector3 haciaObj = obj.punto.position - _cabeza.position; haciaObj.y = 0f;
+            Vector3 adelante = _cabeza.forward; adelante.y = 0f;
+            float angulo = Vector3.SignedAngle(adelante, haciaObj, Vector3.up);
+            bool ver = Mathf.Abs(angulo) > anguloIndicador && haciaObj.magnitude > 0.8f;
+            indicador.gameObject.SetActive(ver);
+            if (!ver) return;
+
+            bool derecha = angulo > 0f;
+            var padre = (RectTransform)indicador.parent;
+            float x = padre.rect.width * 0.5f - indicador.rect.width * 0.5f - 24f;
+            indicador.anchoredPosition = new Vector2(derecha ? x : -x, indicador.anchoredPosition.y);
+            if (indicadorFlecha != null) indicadorFlecha.localEulerAngles = new Vector3(0, 0, derecha ? 0f : 180f);
+            string lado = Mathf.Abs(angulo) > 150f ? "detrás de ti" : derecha ? "a tu derecha" : "a tu izquierda";
+            indicadorTexto.text = $"{obj.nombre} {lado}";
+        }
+
+        void TeclasNumericas()
+        {
+            if (Plataforma.EsVR || Keyboard.current == null || panelDecision == null || !panelDecision.activeSelf || gestor.Pausada) return;
+            var kb = Keyboard.current;
+            for (int i = 0; i < _idsBotones.Count && i < 9; i++)
+            {
+                var tecla = kb[(Key)((int)Key.Digit1 + i)];
+                var numpad = kb[(Key)((int)Key.Numpad1 + i)];
+                if ((tecla != null && tecla.wasPressedThisFrame) || (numpad != null && numpad.wasPressedThisFrame))
+                {
+                    gestor.Elegir(_idsBotones[i]);
+                    return;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- accesibilidad
+
+        void AplicarPreferencias(Preferencias p)
+        {
+            _prefs = p ?? new Preferencias();
+            foreach (var kv in _baseTextos)
+            {
+                if (kv.Key == null) continue;
+                kv.Key.fontSize = _prefs.textoGrande ? Mathf.RoundToInt(kv.Value.tamano * 1.14f) : kv.Value.tamano;
+                kv.Key.color = _prefs.contraste ? (kv.Value.color.grayscale > 0.45f ? Color.white : Color.black) : kv.Value.color;
+            }
+        }
+
+        static void Ocultar(GameObject go) { if (go != null) go.SetActive(false); }
+    }
+}

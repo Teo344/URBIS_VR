@@ -1,0 +1,14 @@
+{
+    "name": "URBIS.Sesion.Nucleo",
+    "rootNamespace": "URBIS.Sesion",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

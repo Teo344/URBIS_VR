@@ -1,0 +1,123 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+namespace URBIS.Sesion
+{
+    /// <summary>
+    /// Acción concreta en el mundo que elige una opción del guion. Ejemplos:
+    ///   · Puerta de G402 (C00 · ubicar): Seleccionar. En VR con el rayo, en PC con clic o E.
+    ///   · Umbral de la puerta (C06 · dejar): EntrarEnVolumen. Se cumple cuando la cabeza entra en el collider.
+    ///   · Pulsador de alarma (C01 · avisar): Seleccionar.
+    /// Todas las vías emiten el mismo id de opción (contrato: controles_equivalentes).
+    /// Solo funciona cuando el checkpoint actual coincide; si no, se ignora.
+    /// </summary>
+    public class AccionCheckpoint : MonoBehaviour
+    {
+        public enum Activacion { Seleccionar, EntrarEnVolumen, SoloDesdeCodigo }
+
+        public GestorSesion gestor;
+        [Tooltip("Checkpoint en el que esta acción es válida (C00–C10).")]
+        public string estado = "C00";
+        [Tooltip("Id de la opción del JSON que se elige (ej. ubicar, avisar, dejar). \"evacuar_ya\" = retirada anticipada desde C02–C05.")]
+        public string opcion = "ubicar";
+        public Activacion activacion = Activacion.Seleccionar;
+
+        [Header("Volumen")]
+        [Tooltip("Collider que delimita el volumen (si se deja vacío, el de este objeto). No necesita ser trigger.")]
+        public Collider volumen;
+
+        [Header("Señalización")]
+        [Tooltip("Contorno, brillo o icono que se muestra cuando la acción está disponible.")]
+        public GameObject resaltado;
+        [Tooltip("En Evaluación no se resalta (sin pistas pedagógicas).")]
+        public bool resaltarSoloEnAprendizaje = true;
+        [Tooltip("Texto corto que el HUD puede mostrar al apuntar (ej. \"Señalar la puerta\"). Vacío = texto de la opción.")]
+        public string etiqueta;
+
+        public UnityEvent alDisparar;
+
+        public static readonly List<AccionCheckpoint> Activas = new List<AccionCheckpoint>();
+
+        XRBaseInteractable _interactable;
+        Transform _cabeza;
+
+        /// <summary>Id especial: retirada anticipada (evacuar_ya) desde C02–C05, sin importar el checkpoint.</summary>
+        public const string EvacuarYa = "evacuar_ya";
+
+        public bool Disponible => gestor != null && (opcion == EvacuarYa
+            ? gestor.Motor != null && gestor.Motor.PuedeEvacuarYa
+            : gestor.PuedeElegir(estado, opcion));
+
+        public string Etiqueta
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(etiqueta)) return etiqueta;
+                var o = gestor?.Motor?.Flujo.Estado(estado)?.Buscar(opcion);
+                return o != null ? o.Texto : opcion;
+            }
+        }
+
+        void Awake()
+        {
+            if (gestor == null) gestor = FindAnyObjectByType<GestorSesion>();
+            if (volumen == null) volumen = GetComponent<Collider>();
+            _interactable = GetComponent<XRBaseInteractable>();
+        }
+
+        void OnEnable()
+        {
+            Activas.Add(this);
+            if (_interactable != null && activacion == Activacion.Seleccionar)
+            {
+                _interactable.selectEntered.AddListener(AlSeleccionar);
+                _interactable.activated.AddListener(AlActivar);
+            }
+            if (gestor != null) gestor.EstadoCambiado += AlCambiarEstado;
+            ActualizarResaltado();
+        }
+
+        void OnDisable()
+        {
+            Activas.Remove(this);
+            if (_interactable != null)
+            {
+                _interactable.selectEntered.RemoveListener(AlSeleccionar);
+                _interactable.activated.RemoveListener(AlActivar);
+            }
+            if (gestor != null) gestor.EstadoCambiado -= AlCambiarEstado;
+        }
+
+        void AlSeleccionar(SelectEnterEventArgs _) => Disparar();
+        void AlActivar(ActivateEventArgs _) => Disparar();
+        void AlCambiarEstado(EstadoFlujo e, IReadOnlyList<Opcion> o) => ActualizarResaltado();
+
+        void Update()
+        {
+            if (activacion != Activacion.EntrarEnVolumen || volumen == null || !Disponible) return;
+            // Se usa la posición de la cabeza en lugar de OnTriggerEnter: funciona igual con teletransporte,
+            // movimiento continuo, modo sentado y PC, sin exigir Rigidbody en el rig.
+            if (_cabeza == null && Camera.main != null) _cabeza = Camera.main.transform;
+            if (_cabeza == null) return;
+            Vector3 p = _cabeza.position;
+            if ((volumen.ClosestPoint(p) - p).sqrMagnitude < 1e-6f) Disparar();
+        }
+
+        /// <summary>Elige la opción si el checkpoint actual lo permite. Úsalo también desde otros scripts o eventos.</summary>
+        public void Disparar()
+        {
+            if (gestor == null) return;
+            bool hecho = opcion == EvacuarYa ? gestor.Motor.PuedeEvacuarYa && gestor.EvacuarYa() : gestor.Elegir(estado, opcion);
+            if (hecho) alDisparar?.Invoke();
+        }
+
+        void ActualizarResaltado()
+        {
+            if (resaltado == null || gestor == null) return;
+            resaltado.SetActive(Disponible && (!resaltarSoloEnAprendizaje || gestor.MuestraPistas));
+        }
+    }
+}

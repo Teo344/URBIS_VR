@@ -1,0 +1,923 @@
+{
+  "version": "0.2",
+  "estado": "borrador_para_revision",
+  "aula_inicial": "G402",
+  "inicio": "C00",
+  "terminales": [
+    "MENU"
+  ],
+  "marcas": {
+    "A": {
+      "zona": "G402",
+      "nodos": [
+        "Nav_G402_Pasillo_Central",
+        "Nav_G402_Frente_Docente"
+      ]
+    },
+    "B": {
+      "zona": "Puerta de G402",
+      "nodos": [
+        "Nav_G402_Puerta_Interior",
+        "Nav_G402_Puerta_Pasillo"
+      ]
+    },
+    "C": {
+      "zona": "Pasillo y acceso a la galería sur",
+      "nodos": [
+        "Nav_Pasillo_08",
+        "Nav_Pasillo_07",
+        "Nav_Pasillo_06",
+        "Nav_Salida_01",
+        "Nav_Salida_02",
+        "Nav_Salida_Puerta",
+        "Nav_Salida_Exterior",
+        "Nav_Hall_Sur_G400",
+        "Nav_Hall_Sur_Mid"
+      ]
+    },
+    "D": {
+      "zona": "Acceso SE del modelo",
+      "nodos": [
+        "Nav_Hall_SE_Esquina",
+        "Nav_Hall_SE_Salida"
+      ]
+    },
+    "EXTERIOR": {
+      "zona": "Descenso y reunión",
+      "nodos": [],
+      "estado": "pendiente_validacion"
+    },
+    "CIERRE": {
+      "zona": "Interfaz",
+      "nodos": []
+    }
+  },
+  "ruta_modelo": [
+    "Nav_G402_Pasillo_Central",
+    "Nav_G402_Frente_Docente",
+    "Nav_G402_Puerta_Interior",
+    "Nav_G402_Puerta_Pasillo",
+    "Nav_Pasillo_08",
+    "Nav_Pasillo_07",
+    "Nav_Pasillo_06",
+    "Nav_Salida_01",
+    "Nav_Salida_02",
+    "Nav_Salida_Puerta",
+    "Nav_Salida_Exterior",
+    "Nav_Hall_Sur_G400",
+    "Nav_Hall_Sur_Mid",
+    "Nav_Hall_SE_Esquina",
+    "Nav_Hall_SE_Salida"
+  ],
+  "configuracion_inicial": {
+    "practica_autorizada": false,
+    "condiciones_intervencion": false,
+    "tramo_despejado": true,
+    "alternativa_validada": false,
+    "secuencia_valida": false,
+    "foco_controlado_sim": false
+  },
+  "decisiones": {
+    "D1": "Dar la alarma",
+    "D2": "Equipos energizados",
+    "D3": "Intervenir o evacuar",
+    "D4": "Uso del extintor",
+    "D5": "Abandonar el intento",
+    "D6": "Salir del laboratorio",
+    "D7": "Ruta con humo",
+    "D8": "Apoyo y reporte"
+  },
+  "balances": [
+    "Acierto",
+    "PorRevisar",
+    "SinRegistro",
+    "NoAplicaba"
+  ],
+  "estados": [
+    {
+      "id": "C00",
+      "lugar": "Puesto de estudiante en G402",
+      "marca_svg": "A",
+      "al_entrar": "alIniciar(modo) o repetir sesión",
+      "puesta_en_escena": "Primera imagen jugable: el monitor frente al estudiante, una mesa contigua y el pasillo entre filas. Se oye el ambiente del aula. La regleta está en reposo. El docente recoge una práctica. Un compañero en silla de ruedas participa en la clase desde el principio.",
+      "dialogo": "Docente: «Antes de entregar, mira a tu alrededor. ¿Por dónde saldrías desde tu puesto?»",
+      "consigna": "Señala la puerta de G402 desde tu puesto.",
+      "pista": "Busca la puerta cerca del frente del aula. Puedes señalarla sin caminar.",
+      "decision": null,
+      "opciones": [
+        {
+          "id": "ubicar",
+          "texto": "Señalar la puerta",
+          "si": {},
+          "efectos": [
+            "puerta_reconocida"
+          ],
+          "balance": null,
+          "destino": "C01",
+          "feedback": "Ya reconoces la salida desde tu puesto.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "ensayar",
+          "texto": "Practicar cómo señalar",
+          "si": {},
+          "efectos": [],
+          "balance": null,
+          "destino": "C00",
+          "feedback": "Prueba el puntero o el clic sobre la señal de la puerta.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "otra",
+          "texto": "Señalar otra referencia",
+          "si": {},
+          "efectos": [],
+          "balance": null,
+          "destino": "C00",
+          "feedback": "Has localizado otra parte del aula. Busca la puerta por la que se sale al pasillo.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "Presentar los controles de señalar, moverse y pausar en el propio puesto. Permitir modo sentado, mando único o ratón. El evento espera una confirmación deliberada. Si el usuario ya conoce los controles, basta con señalar la puerta."
+    },
+    {
+      "id": "C01",
+      "lugar": "G402, mesa contigua",
+      "marca_svg": "A",
+      "al_entrar": "puerta reconocida; iniciar el foco una sola vez",
+      "puesta_en_escena": "Se oye un chisporroteo. Humo tenue sale de una regleta junto a otro puesto, dejando libre la salida. Aparecen el subtítulo [chisporroteo junto a la mesa] y un icono direccional. La compañera se aparta.",
+      "dialogo": "Compañera: «¿Ves ese humo junto al computador?»",
+      "consigna": "¿Qué haces primero?",
+      "pista": "Avisa desde donde estás. Puedes usar el botón de voz simulada.",
+      "decision": "D1",
+      "opciones": [
+        {
+          "id": "avisar",
+          "texto": "Avisar al grupo y pedir que se dé la alarma",
+          "si": {},
+          "efectos": [
+            "alerta_confirmada",
+            "alarma_simulada"
+          ],
+          "balance": "Acierto",
+          "destino": "C02",
+          "feedback": "El grupo ya conoce el peligro. El docente confirma el aviso.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "avisar_saliendo",
+          "texto": "Salir avisando y encargar el aviso al docente",
+          "si": {},
+          "efectos": [
+            "alerta_confirmada",
+            "alarma_simulada",
+            "evacuacion"
+          ],
+          "balance": "Acierto",
+          "destino": "C06",
+          "feedback": "Diste la alerta mientras te alejabas. El docente confirma que comunicará la emergencia.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "esperar",
+          "texto": "Esperar a ver si desaparece",
+          "si": {},
+          "efectos": [
+            "alerta_por_npc",
+            "alarma_simulada"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C02",
+          "feedback": "La compañera dio la alarma. Ante humo, avisa enseguida desde un lugar seguro.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "Voz propuesta del jugador: «¡Hay humo en G402! Avise a seguridad». Docente: «Recibido, aviso desde una zona segura». Si se representa la comunicación externa, un interlocutor simulado solicita campus, bloque, aula, señal observada y personas que necesitan ayuda. No inventar extensiones internas. Activar texto e icono de alarma aunque el audio esté silenciado."
+    },
+    {
+      "id": "C02",
+      "lugar": "G402, trayecto hacia la puerta",
+      "marca_svg": "A",
+      "al_entrar": "aviso efectuado; diálogo durante la salida",
+      "puesta_en_escena": "Las pantallas cercanas siguen encendidas. El docente mantiene al grupo alejado de la mesa. Si se activa el pulsador en una versión validada, debe estar accesible en el trayecto. Ningún objetivo obliga a regresar a buscarlo.",
+      "dialogo": "Compañero: «Ese equipo sigue encendido. ¿Le digo algo al profe?»",
+      "consigna": "¿Qué le comunicas?",
+      "pista": "Describe lo que ves y deja la intervención eléctrica al personal autorizado.",
+      "decision": "D2",
+      "opciones": [
+        {
+          "id": "informar",
+          "texto": "Avisar que el equipo sigue energizado y apartarse",
+          "si": {},
+          "efectos": [
+            "riesgo_informado"
+          ],
+          "balance": "Acierto",
+          "destino": "C03",
+          "feedback": "Tu aviso informa del riesgo eléctrico sin exponerte.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "agua",
+          "texto": "Proponer echar agua",
+          "si": {},
+          "efectos": [
+            "intervencion_bloqueada"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C03",
+          "feedback": "El agua puede conducir electricidad. El docente impide la acción y avisa al personal responsable.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "manipular",
+          "texto": "Intentar desenchufar la regleta o buscar el tablero",
+          "si": {},
+          "efectos": [
+            "intervencion_bloqueada"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C03",
+          "feedback": "No toques la regleta afectada. El aviso permite que el personal autorizado decida sobre la energía.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "La elección puede hacerse mientras se avanza. Mantener el tablero y la regleta fuera de las acciones de manipulación del estudiante. Quien evacúa antes de oír la pregunta conserva su salida segura."
+    },
+    {
+      "id": "C03",
+      "lugar": "G402, salida a la vista",
+      "marca_svg": "A",
+      "al_entrar": "riesgo comunicado o acción interceptada",
+      "puesta_en_escena": "Aparece una llama pequeña. El docente despeja el paso. El compañero pregunta por el extintor. Para estudiantes sin formación, se ofrece avisar y evacuar. Solo una variante previamente autorizada puede ofrecer práctica con el equipo.",
+      "dialogo": "Compañero: «Hay un extintor. ¿Qué hacemos nosotros?»",
+      "consigna": "Elige tu siguiente acción.",
+      "pista": "Puedes evacuar ahora. Tomar el extintor es opcional.",
+      "decision": "D3",
+      "opciones": [
+        {
+          "id": "evacuar",
+          "texto": "Evacuar y dejar la intervención al personal preparado",
+          "si": {},
+          "efectos": [
+            "evacuacion"
+          ],
+          "balance": "Acierto",
+          "destino": "C06",
+          "feedback": "Elegiste una respuesta válida para tu rol.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "improvisar",
+          "texto": "Intentar intervenir sin comprobar las condiciones",
+          "si": {},
+          "efectos": [
+            "intervencion_bloqueada",
+            "escalar_foco"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C05",
+          "feedback": "El docente detiene el intento. Revisa cómo cambia la situación.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "practica",
+          "texto": "Elegir el extintor identificado como apto en la práctica supervisada",
+          "si": {
+            "practica_autorizada": true,
+            "condiciones_intervencion": true
+          },
+          "efectos": [
+            "rama_extintor"
+          ],
+          "balance": "Acierto",
+          "destino": "C04",
+          "feedback": "La práctica se habilitó para un rol formado y autorizado, con salida disponible.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "En la sesión principal la salida es una acción inmediata. Para habilitar la variante con extintor se necesitan rol formado y autorizado, equipo y etiqueta verificados, aviso realizado, vía de retirada libre y escenario aprobado. Una fotografía, un nombre de prefab o una llama pequeña por sí solos no habilitan la rama."
+    },
+    {
+      "id": "C04",
+      "lugar": "G402, práctica supervisada opcional",
+      "marca_svg": "A",
+      "al_entrar": "rama de extintor habilitada en C03",
+      "puesta_en_escena": "El instructor virtual comprueba que se mantiene la salida disponible. La etiqueta del equipo puede ampliarse o escucharse. La interacción de escritorio y la alternativa con una mano emiten los mismos cuatro eventos.",
+      "dialogo": "Instructor: «Puedes retirarte en cualquier momento. Mantén disponible tu salida.»",
+      "consigna": "En la práctica autorizada, completa la secuencia o decide retirarte.",
+      "pista": "Pasador, base, palanca y barrido. La retirada está disponible en cada paso.",
+      "decision": "D4",
+      "opciones": [
+        {
+          "id": "secuencia",
+          "texto": "Completar la secuencia validada y controlar el foco simulado",
+          "si": {
+            "secuencia_valida": true,
+            "condiciones_intervencion": true,
+            "foco_controlado_sim": true
+          },
+          "efectos": [
+            "foco_controlado",
+            "evacuacion"
+          ],
+          "balance": "Acierto",
+          "destino": "C06",
+          "feedback": "Completaste la práctica. Continúa hacia la salida y repórtate.",
+          "activar_por": "fin_interaccion_validada"
+        },
+        {
+          "id": "retirada",
+          "texto": "Interrumpir la práctica y evacuar",
+          "si": {},
+          "efectos": [
+            "evacuacion"
+          ],
+          "balance": "NoAplicaba",
+          "destino": "C06",
+          "feedback": "Reconociste tus límites y conservaste la salida.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "sin_control",
+          "texto": "El intento deja de ser seguro o el foco aumenta",
+          "si": {},
+          "efectos": [
+            "escalar_foco"
+          ],
+          "balance": "SinRegistro",
+          "destino": "C05",
+          "feedback": "La situación cambió. El instructor detiene la descarga y se retira.",
+          "activar_por": "evento_del_escenario",
+          "disparador": "perdida_condiciones_o_crecimiento"
+        },
+        {
+          "id": "error",
+          "texto": "Intentar descargar sin completar la secuencia",
+          "si": {},
+          "efectos": [
+            "escalar_foco"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C05",
+          "feedback": "La práctica se interrumpe. El instructor indica la retirada.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "Subpasos para el agente: retirar pasador, dirigir la boquilla a la base, accionar la palanca y barrer. Ofrecer interacciones equivalentes en PC y Quest. El instructor valida la técnica y los parámetros del equipo real antes de activar esta rama. Una caída del objeto, la pérdida de tracking o una pausa no equivalen a un error de seguridad. Si cambian las condiciones, interrumpir de inmediato."
+    },
+    {
+      "id": "C05",
+      "lugar": "G402, al retirarse",
+      "marca_svg": "A",
+      "al_entrar": "el foco crece o se interrumpe el intento",
+      "puesta_en_escena": "El humo aumenta junto a la mesa. El docente retrocede hacia la salida libre. Termina la interacción con el extintor.",
+      "dialogo": "Docente: «El fuego está creciendo. Salgamos.»",
+      "consigna": "¿Qué haces ahora?",
+      "pista": "Deja el intento y usa la salida disponible.",
+      "decision": "D5",
+      "opciones": [
+        {
+          "id": "abandonar",
+          "texto": "Abandonar el intento y salir",
+          "si": {},
+          "efectos": [
+            "evacuacion"
+          ],
+          "balance": "Acierto",
+          "destino": "C06",
+          "feedback": "Al retirarte evitaste una exposición mayor.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "persistir",
+          "texto": "Quedarse o ir por otro extintor",
+          "si": {},
+          "efectos": [
+            "evacuacion",
+            "asistencia_docente"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C06",
+          "feedback": "El docente te guía a la salida. Cuando el fuego crece, prolongar el intento aumenta la exposición.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "El crecimiento es un disparador narrativo. Los umbrales internos de intensidad de Unity no se enseñan como plazos o distancias de seguridad. El grupo deja de intentar controlar el foco y continúa al umbral."
+    },
+    {
+      "id": "C06",
+      "lugar": "Umbral entre G402 y el pasillo",
+      "marca_svg": "B",
+      "al_entrar": "el grupo inicia la evacuación",
+      "puesta_en_escena": "El compañero se detiene en la puerta y mira su mochila. El jugador puede responder sin retroceder. La puerta sigue disponible para las personas que vienen detrás.",
+      "dialogo": "Compañero: «Mi mochila se quedó junto al monitor. ¿Regresamos?»",
+      "consigna": "Responde y cruza el umbral.",
+      "pista": "Las pertenencias pueden quedarse. Mantén libre el paso.",
+      "decision": "D6",
+      "opciones": [
+        {
+          "id": "dejar",
+          "texto": "Continuar con el grupo y dejar la mochila",
+          "si": {},
+          "efectos": [
+            "umbral_cruzado"
+          ],
+          "balance": "Acierto",
+          "destino": "C07",
+          "feedback": "Priorizaste a las personas y mantuviste la salida libre.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "volver",
+          "texto": "Volver por la mochila",
+          "si": {},
+          "efectos": [
+            "umbral_cruzado",
+            "asistencia_docente"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C07",
+          "feedback": "El compañero deja la mochila. Volver retrasaría la salida.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "La brigada debe confirmar la conducta con la puerta local. Si lo aprueba, ofrecer cerrarla sin llave al salir, cuando no perjudique a quienes aún evacúan. Mientras esté pendiente, puntuar únicamente la salida sin regreso por pertenencias. No premiar portazos ni obligar a ser la última persona."
+    },
+    {
+      "id": "C07",
+      "lugar": "Pasillo de G402, acceso G-400 y galería sur",
+      "marca_svg": "C",
+      "al_entrar": "umbral cruzado; evaluar el tramo antes de comprometer la ruta",
+      "puesta_en_escena": "Desde la puerta se distinguen el pasillo frente a los baños y la señal hacia G-400. En el caso base el recorrido visible hasta la galería está despejado. En la variante bloqueada, el humo impide el paso antes de entrar al tramo afectado.",
+      "dialogo": "Docente: «Mira el tramo que vas a tomar. ¿Puedes continuar por ahí?»",
+      "consigna": "Elige una ruta que siga disponible.",
+      "pista": "Lee las señales junto con lo que ves en el pasillo. Puedes avisar desde tu posición segura.",
+      "decision": "D7",
+      "opciones": [
+        {
+          "id": "ruta_libre",
+          "texto": "Seguir la señal por el tramo despejado",
+          "si": {
+            "tramo_despejado": true
+          },
+          "efectos": [
+            "ruta_transitable"
+          ],
+          "balance": "Acierto",
+          "destino": "C08",
+          "feedback": "Seguiste una ruta señalizada y transitable.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "alternativa",
+          "texto": "Seguir el desvío indicado por la brigada",
+          "si": {
+            "tramo_despejado": false,
+            "alternativa_validada": true
+          },
+          "efectos": [
+            "ruta_alternativa"
+          ],
+          "balance": "Acierto",
+          "destino": "C08",
+          "feedback": "Informaste del bloqueo y usaste la alternativa habilitada.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "pedir",
+          "texto": "Avisar del bloqueo y comunicar ubicación desde un lugar protegido",
+          "si": {
+            "tramo_despejado": false,
+            "alternativa_validada": false
+          },
+          "efectos": [
+            "cierre_asistido"
+          ],
+          "balance": "Acierto",
+          "destino": "C10",
+          "feedback": "La brigada recibe tu ubicación. La escena termina por asistencia.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "riesgo",
+          "texto": "Intentar usar un ascensor ordinario o entrar en humo que corta el paso",
+          "si": {},
+          "efectos": [
+            "volver_posicion_segura"
+          ],
+          "balance": "PorRevisar",
+          "destino": "C07",
+          "feedback": "Ese trayecto no está disponible. Retrocede al último lugar seguro y busca la indicación de la brigada.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "La ruta principal usa el tramo de salida que el grafo asigna a G402. En el desvío, utilizar únicamente el trazado validado para esa variante. Nunca dar puntos por cruzar humo espeso, por elegir una escalera solo por su orientación, por velocidad o por agacharse físicamente. Si ambas rutas son impracticables, terminar con comunicación de ubicación y recepción de ayuda desde una posición protegida conforme al plan."
+    },
+    {
+      "id": "C08",
+      "lugar": "Galería, antes del acceso a las gradas",
+      "marca_svg": "D",
+      "al_entrar": "ruta transitable; localizar al compañero antes del descenso",
+      "puesta_en_escena": "El compañero en silla de ruedas se detiene fuera del flujo de la puerta. Habla directamente al estudiante. La persona puede expresar qué apoyo necesita. El puesto de la brigada recibe el aviso simulado en ese momento.",
+      "dialogo": "Compañero: «No puedo usar esas gradas. ¿Puedes decirles exactamente dónde estoy?»",
+      "consigna": "Acuerda el apoyo y comunica la ubicación.",
+      "pista": "Pregunta antes de ayudar. Indica bloque, planta y una referencia visible. Espera confirmación de recepción.",
+      "decision": "D8",
+      "opciones": [
+        {
+          "id": "coordinar",
+          "texto": "Preguntar qué necesita y avisar a la brigada",
+          "si": {},
+          "efectos": [
+            "apoyo_confirmado"
+          ],
+          "balance": null,
+          "destino": "C09",
+          "feedback": "La brigada repite la ubicación y confirma la coordinación de la asistencia.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "improvisar",
+          "texto": "Intentar mover la silla sin preguntar o seguir sin avisar",
+          "si": {},
+          "efectos": [
+            "apoyo_por_npc"
+          ],
+          "balance": null,
+          "destino": "C09",
+          "feedback": "El compañero pide que se le consulte. El docente coordina el aviso y la brigada lo confirma.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "Voz propuesta del jugador: «¿Cómo prefieres que te apoyemos? Voy a comunicar nuestra ubicación». Brigada: «Recibido. Coordino el apoyo según el plan». Ante una respuesta incompleta, el docente toma el relevo. No animar al estudiante a cargar personas, improvisar un traslado por gradas o abandonar a alguien en un supuesto refugio. La persona y el equipo designado siguen el plan acordado."
+    },
+    {
+      "id": "C09",
+      "lugar": "Salida al exterior y punto de encuentro",
+      "marca_svg": "EXTERIOR",
+      "al_entrar": "confirmación de asistencia y continuación por el recorrido aprobado",
+      "puesta_en_escena": "Variante validada: se recorre el descenso y la salida hasta el punto de reunión acordado. Para la revisión de escritorio usar una transición rotulada «Exterior de demostración». El compañero queda a cargo de los apoyos establecidos en su plan. La brigadista recibe al estudiante.",
+      "dialogo": "Brigadista: «¿De qué aula vienes? ¿Dónde viste humo? ¿Hay alguien que necesite apoyo?»",
+      "consigna": "Repórtate y permanece en el punto de reunión.",
+      "pista": "Cuenta únicamente lo que viste y qué ayuda quedó coordinada.",
+      "decision": "D8",
+      "opciones": [
+        {
+          "id": "reportar",
+          "texto": "Reportar G402, el humo y la última ubicación conocida del compañero",
+          "si": {},
+          "efectos": [
+            "reporte_completo"
+          ],
+          "balance": null,
+          "destino": "C10",
+          "feedback": "La brigada puede contrastar el conteo y dar seguimiento al aviso.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "irse",
+          "texto": "Irse sin reportarse o intentar volver al edificio",
+          "si": {},
+          "efectos": [
+            "reporte_asistido"
+          ],
+          "balance": null,
+          "destino": "C10",
+          "feedback": "La brigadista solicita tu reporte. Permanece en el punto indicado hasta recibir instrucciones.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "Respuesta modelo: «Vengo de G402. Vi humo en una regleta. Antes de bajar, avisamos dónde necesitaba apoyo un compañero y recibimos confirmación». Si desconoce el paradero de alguien, puede decirlo. No hacer declarar que todo el grupo está a salvo. Registrar por separado la ayuda y el reporte."
+    },
+    {
+      "id": "C10",
+      "lugar": "Resultados y conversación de cierre",
+      "marca_svg": "CIERRE",
+      "al_entrar": "llegada y reporte, o final por asistencia",
+      "puesta_en_escena": "Se abre Tus decisiones. Cada fila muestra lo que hizo el estudiante en esa rama y una explicación breve. En la salida asistida se indica expresamente dónde terminó la simulación.",
+      "dialogo": "Guía: «¿Qué señal te ayudó a decidir? ¿Qué comunicarías si tu salida habitual estuviese bloqueada?»",
+      "consigna": "Revisa una decisión o repite la experiencia.",
+      "pista": "Selecciona cualquier fila para escuchar o leer su explicación.",
+      "decision": null,
+      "opciones": [
+        {
+          "id": "repetir",
+          "texto": "Repetir sesión",
+          "si": {},
+          "efectos": [
+            "reiniciar"
+          ],
+          "balance": null,
+          "destino": "C00",
+          "feedback": "Se inicia una sesión nueva.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "con_pistas",
+          "texto": "Repetir con pistas",
+          "si": {},
+          "efectos": [
+            "reiniciar",
+            "modo_aprendizaje"
+          ],
+          "balance": null,
+          "destino": "C00",
+          "feedback": "Volverás a empezar en G402 en modo Aprendizaje.",
+          "activar_por": "accion_usuario"
+        },
+        {
+          "id": "salir",
+          "texto": "Volver al inicio",
+          "si": {},
+          "efectos": [
+            "cerrar"
+          ],
+          "balance": null,
+          "destino": "MENU",
+          "feedback": "Regresas a Inicio.",
+          "activar_por": "accion_usuario"
+        }
+      ],
+      "indicaciones_produccion": "En Aprendizaje, indicar la acción observada, su consecuencia y una mejora posible. En Evaluación, mostrar la duración activa y la explicación al final. Botones del menú existente: Repetir sesión, Repetir con pistas, Inicio. Repetir restablece humo, alarma, ayudas, NPC, objetos y decisiones."
+    }
+  ],
+  "contrato": {
+    "si": "Todos los campos deben coincidir. Un objeto vacío permite la opción. Las condiciones son de la sesión, nunca elecciones de autoautorización del estudiante.",
+    "transicion": "Aplicar efectos una sola vez, resolver balance y entrar en destino. No activar estaciones por cercanía a través de paredes ni entre plantas.",
+    "efectos": "Identificadores de hechos a registrar y señales para el adaptador del juego. Las opciones de voz son botones accesibles con voz de personaje pregrabada.",
+    "modos": {
+      "Aprendizaje": "pistas opcionales, reintento, sin límite",
+      "Evaluacion": "sin pistas pedagógicas, tiempo activo y explicación al cierre; apoyos de accesibilidad siempre disponibles"
+    },
+    "D8": {
+      "Acierto": [
+        "apoyo_confirmado",
+        "reporte_completo"
+      ],
+      "PorRevisar_si_alguno": [
+        "apoyo_por_npc",
+        "reporte_asistido"
+      ],
+      "NoAplicaba_si": "cierre_asistido antes de C08",
+      "SinRegistro_si": "se interrumpió la sesión antes de poder resolver el balance"
+    },
+    "prioridad_balance": "Conservar la primera respuesta evaluable. Guardar correcciones posteriores aparte. NoAplicaba para ramas omitidas en un cierre normal; SinRegistro para un paso interrumpido o una sesión sin evidencia.",
+    "interrupciones": {
+      "pausa": "Congelar reloj activo, voz, progresión y efectos que puedan alterar decisiones. Reanudar en el mismo estado y posición.",
+      "retirada_anticipada": "Desde C02 a C05 permitir continuar directamente a C06. Registrar decisiones ya tomadas y saltos sin penalización.",
+      "perdida_condiciones_en_C04": "Prevalece sobre la descarga. Enviar evento sin_control a C05 salvo retirada ya confirmada.",
+      "controles_equivalentes": "PC, rayo XR, mando único y modo sentado emiten el mismo id de opción."
+    },
+    "secuencia_extintor": [
+      "pasador",
+      "base",
+      "palanca",
+      "barrido"
+    ],
+    "gestion_bloqueo": "Cambiar tramo_despejado antes de presentar C07. alternativa_validada solo tras aprobación del recorrido alternativo. La asistencia sin ruta segura es un final independiente."
+  },
+  "casos_de_prueba": [
+    {
+      "id": "principal",
+      "config": {},
+      "camino": [
+        "ubicar",
+        "avisar",
+        "informar",
+        "evacuar",
+        "dejar",
+        "ruta_libre",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D1,D2,D3,D6,D7,D8=Acierto; D4,D5=NoAplicaba"
+    },
+    {
+      "id": "salida_temprana",
+      "config": {},
+      "camino": [
+        "ubicar",
+        "avisar_saliendo",
+        "dejar",
+        "ruta_libre",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D2,D3,D4,D5=NoAplicaba; se reconoce el aviso durante la retirada"
+    },
+    {
+      "id": "retiro_ante_crecimiento",
+      "config": {},
+      "camino": [
+        "ubicar",
+        "avisar",
+        "informar",
+        "improvisar",
+        "abandonar",
+        "dejar",
+        "ruta_libre",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D3=PorRevisar; D5=Acierto"
+    },
+    {
+      "id": "apoyo_asistido",
+      "config": {},
+      "camino": [
+        "ubicar",
+        "avisar",
+        "informar",
+        "evacuar",
+        "dejar",
+        "ruta_libre",
+        "improvisar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D8=PorRevisar aunque el reporte final sea correcto"
+    },
+    {
+      "id": "ruta_bloqueada",
+      "config": {
+        "tramo_despejado": false
+      },
+      "camino": [
+        "ubicar",
+        "avisar_saliendo",
+        "dejar",
+        "riesgo",
+        "pedir"
+      ],
+      "termina": "C10",
+      "esperado": "D7=PorRevisar con corrección; D8=NoAplicaba; cierre asistido sin afirmar llegada"
+    },
+    {
+      "id": "desvio_aprobado",
+      "config": {
+        "tramo_despejado": false,
+        "alternativa_validada": true
+      },
+      "camino": [
+        "ubicar",
+        "avisar_saliendo",
+        "dejar",
+        "alternativa",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D7=Acierto; usar anclajes alternativos aprobados también para C08"
+    },
+    {
+      "id": "practica_supervisada",
+      "config": {
+        "practica_autorizada": true,
+        "condiciones_intervencion": true,
+        "secuencia_valida": true,
+        "foco_controlado_sim": true
+      },
+      "camino": [
+        "ubicar",
+        "avisar",
+        "informar",
+        "practica",
+        "secuencia",
+        "dejar",
+        "ruta_libre",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D4=Acierto; D5=NoAplicaba"
+    },
+    {
+      "id": "abandonar_equipo",
+      "config": {
+        "practica_autorizada": true,
+        "condiciones_intervencion": true
+      },
+      "camino": [
+        "ubicar",
+        "avisar",
+        "informar",
+        "practica",
+        "retirada",
+        "dejar",
+        "ruta_libre",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D4=NoAplicaba por retirada voluntaria; sin descuento"
+    },
+    {
+      "id": "perdida_de_control",
+      "config": {
+        "practica_autorizada": true,
+        "condiciones_intervencion": true
+      },
+      "camino": [
+        "ubicar",
+        "avisar",
+        "informar",
+        "practica",
+        "sin_control",
+        "abandonar",
+        "dejar",
+        "ruta_libre",
+        "coordinar",
+        "reportar"
+      ],
+      "termina": "C10",
+      "esperado": "D4=SinRegistro si se interrumpe sin intento evaluable; D5=Acierto"
+    }
+  ],
+  "fuentes": [
+    {
+      "titulo": "ESPE · Guía de seguridad en laboratorios, USIN-GUI-V1-2023-042, sección 6",
+      "url": "https://dece-el.espe.edu.ec/wp-content/uploads/2023/07/2023_usin_uthm_guia_seguridad_laboratorios_espe.pdf#page=12",
+      "aplicacion": "Reconocer salidas y equipos, limitar la intervención al nivel de conocimiento y seguir las indicaciones de seguridad. Verificar vigencia y plan del bloque con la Unidad de Seguridad Integrada."
+    },
+    {
+      "titulo": "ECU 911 · Cómo reportar una emergencia",
+      "url": "https://www.ecu911.gob.ec/como-reportar-al-9-1-1/",
+      "aplicacion": "Usar lugar y descripción del suceso en el diálogo. En el prototipo toda llamada es simulada."
+    },
+    {
+      "titulo": "US Fire Administration · Choosing and Using Fire Extinguishers",
+      "url": "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/fire-extinguishers/",
+      "aplicacion": "Referencia técnica sobre equipos energizados y criterios para retirarse. La etiqueta del extintor real debe ser revisada."
+    },
+    {
+      "titulo": "OSHA · Fire Extinguisher Use",
+      "url": "https://www.osha.gov/etools/evacuation-plans-procedures/emergency-standards/portable-extinguishers/use",
+      "aplicacion": "Referencia técnica para la variante supervisada. El nivel de formación, la salida disponible y la evolución del fuego condicionan la práctica."
+    },
+    {
+      "titulo": "Hampshire & Isle of Wight Fire and Rescue Service · Supporting people with disabilities",
+      "url": "https://www.hantsfire.gov.uk/safety/the-workplace/supporting-people-with-disabilities/",
+      "aplicacion": "Referencia de diseño para acordar apoyos individualizados y responsables. El procedimiento real lo define la institución."
+    },
+    {
+      "titulo": "Ministerio de Transporte y Obras Públicas de Ecuador · Plan de emergencias de planta central, 2024",
+      "url": "https://www.mit.gob.ec/wp-content/uploads/downloads/2025/01/Plan-de-emergencia-y-contingencia-MTOP-Planta-Central-2024.pdf#page=30",
+      "aplicacion": "Ejemplo ecuatoriano de conteo, permanencia y autorización de reingreso. La ubicación del punto del campus requiere su propio plan."
+    }
+  ],
+  "transiciones_globales": [
+    {
+      "id": "pausar",
+      "desde": "sesion_activa",
+      "accion": "guardar_estado_y_congelar",
+      "destino": "PAUSA",
+      "evaluable": false
+    },
+    {
+      "id": "reanudar",
+      "desde": "PAUSA",
+      "accion": "restaurar_estado_y_posicion",
+      "destino": "$estado_previo",
+      "evaluable": false
+    },
+    {
+      "id": "evacuar_ya",
+      "desde": [
+        "C02",
+        "C03",
+        "C04",
+        "C05"
+      ],
+      "destino": "C06",
+      "efectos": [
+        "evacuacion"
+      ],
+      "balances_por_origen": {
+        "C02": {},
+        "C03": {
+          "D3": "Acierto"
+        },
+        "C04": {
+          "D4": "NoAplicaba"
+        },
+        "C05": {
+          "D5": "Acierto"
+        }
+      },
+      "regla": "Aplicar si no existe primera respuesta evaluable. El resto de ramas omitidas se resuelve en el cierre."
+    },
+    {
+      "id": "abandonar_sesion",
+      "desde": "sesion_activa_o_pausa",
+      "destino": "MENU",
+      "efectos": [
+        "guardar_sesion_interrumpida"
+      ],
+      "regla": "Conservar decisiones tomadas; mantener SinRegistro cuando falte evidencia."
+    }
+  ]
+}
