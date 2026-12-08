@@ -15,6 +15,8 @@ namespace URBIS.Menus
     {
         public bool subtitulos = true, contraste, textoGrande, sentado, unaMano, vineta, vibracion = true;
         public int ajusteAlturaCm;
+        [Tooltip("Práctica supervisada con extintor (rol formado y autorizado). Habilita la rama C04 del guion.")]
+        public bool practicaExtintor;
     }
 
     public class MenuUrbis : MonoBehaviour
@@ -120,6 +122,7 @@ namespace URBIS.Menus
                 case "UnaMano": Ajustes.unaMano = !Ajustes.unaMano; break;
                 case "Vineta": Ajustes.vineta = !Ajustes.vineta; break;
                 case "Vibracion": Ajustes.vibracion = !Ajustes.vibracion; break;
+                case "PracticaExtintor": Ajustes.practicaExtintor = !Ajustes.practicaExtintor; break;
                 default: return;
             }
             Actualizar();
@@ -152,6 +155,7 @@ namespace URBIS.Menus
                     case "ValorUnaMano": valor = Estado(Ajustes.unaMano); break;
                     case "ValorVineta": valor = Estado(Ajustes.vineta); break;
                     case "ValorVibracion": valor = Estado(Ajustes.vibracion); break;
+                    case "ValorPracticaExtintor": valor = Estado(Ajustes.practicaExtintor); break;
                     case "Tiempo": valor = ModoActual == Modo.Aprendizaje ? "Aprendizaje · Sin cronómetro" : "Evaluación · " + duracion; break;
                 }
                 if (campo.name.StartsWith("Balance") && int.TryParse(campo.name.Substring(7), out int indice) && indice >= 1 && indice <= 8)

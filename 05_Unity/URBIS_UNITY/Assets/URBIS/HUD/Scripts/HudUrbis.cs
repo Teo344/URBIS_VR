@@ -67,6 +67,8 @@ namespace URBIS.HUD
         public Text decisionAyuda;
         [Tooltip("Checkpoints que se resuelven solo con una acción en el escenario: el panel muestra la consigna sin botones.")]
         public List<string> estadosSoloAccion = new List<string> { "C00" };
+        [Tooltip("Opciones (estado/opción) que solo se producen en el escenario y no se muestran como botón.")]
+        public List<string> opcionesOcultas = new List<string> { "C04/error" };
 
         struct Linea { public string hablante, texto; public float segundos; }
 
@@ -152,12 +154,33 @@ namespace URBIS.HUD
             _ultimaEtapa = etapa;
         }
 
-        void Sonido(string texto)
+        /// <summary>Subtítulo de sonido entre corchetes (ej. "[descarga del extintor]").</summary>
+        public void Sonido(string texto)
         {
             if (subtituloSonido == null) return;
             subtituloSonido.text = texto;
             _restanteSonido = 4f;
         }
+
+        /// <summary>Mensaje breve en la tarjeta de retroalimentación (indicaciones del escenario, ej. el extintor).</summary>
+        public void MostrarIndicacion(string texto, float segundos = 4f)
+        {
+            if (retro == null || string.IsNullOrWhiteSpace(texto)) return;
+            retroTexto.text = texto;
+            _restanteRetro = segundos;
+            retro.SetActive(true);
+        }
+
+        /// <summary>Reemplaza la línea de ayuda del panel de decisión (null = la de siempre).</summary>
+        public void FijarAyuda(string texto)
+        {
+            _ayudaFija = texto;
+            if (decisionAyuda != null && texto != null) decisionAyuda.text = texto;
+            else if (gestor != null && gestor.EstadoActual != null) ConstruirPanel(gestor.EstadoActual, gestor.Motor.OpcionesDelUsuario);
+        }
+
+        string _ayudaFija;
+        float _yIndicador = float.NaN;
 
         void EncolarDialogo(string dialogo)
         {
@@ -217,6 +240,7 @@ namespace URBIS.HUD
             if (!soloAccion && opciones != null)
                 foreach (var o in opciones)
                 {
+                    if (opcionesOcultas.Contains(estado.Id + "/" + o.Id)) continue;
                     var b = Boton(n);
                     b.GetComponentInChildren<Text>(true).text = o.Texto;
                     var numero = b.transform.Find("Numero/Texto");
@@ -238,6 +262,7 @@ namespace URBIS.HUD
                 decisionAyuda.text = soloAccion
                     ? "Hazlo en el escenario · " + Plataforma.BotonInteractuar
                     : Plataforma.EsVR ? "Apunta y pulsa el gatillo" : (n > 0 ? $"Teclas 1 a {n} o clic" : "");
+            if (decisionAyuda != null && _ayudaFija != null) decisionAyuda.text = _ayudaFija;
 
             panelDecision.SetActive(gestor.EnCurso && (n > 0 || soloAccion));
             AplicarPreferencias(_prefs);
@@ -337,7 +362,11 @@ namespace URBIS.HUD
             bool derecha = angulo > 0f;
             var padre = (RectTransform)indicador.parent;
             float x = padre.rect.width * 0.5f - indicador.rect.width * 0.5f - 24f;
-            indicador.anchoredPosition = new Vector2(derecha ? x : -x, indicador.anchoredPosition.y);
+            if (float.IsNaN(_yIndicador)) _yIndicador = indicador.anchoredPosition.y;
+            // En PC el panel de decisión ocupa el centro del borde derecho: el indicador baja para no quedar encima.
+            bool chocaConPanel = derecha && !Plataforma.EsVR && panelDecision != null && panelDecision.activeInHierarchy;
+            float y = chocaConPanel ? -padre.rect.height * 0.5f + 190f : _yIndicador;
+            indicador.anchoredPosition = new Vector2(derecha ? x : -x, y);
             if (indicadorFlecha != null) indicadorFlecha.localEulerAngles = new Vector3(0, 0, derecha ? 0f : 180f);
             string lado = Mathf.Abs(angulo) > 150f ? "detrás de ti" : derecha ? "a tu derecha" : "a tu izquierda";
             indicadorTexto.text = $"{obj.nombre} {lado}";

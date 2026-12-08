@@ -20,6 +20,9 @@ namespace URBIS.Interaccion
 
         XRGrabInteractable _grab;
         Rigidbody _rb;
+        Vector3 _posSoporte;
+        Quaternion _rotSoporte;
+        Transform _padreSoporte;
 
         void Awake()
         {
@@ -27,6 +30,30 @@ namespace URBIS.Interaccion
             _rb = GetComponent<Rigidbody>();
             _rb.isKinematic = true;
             _rb.useGravity = true;
+            _padreSoporte = transform.parent;
+            _posSoporte = transform.localPosition;
+            _rotSoporte = transform.localRotation;
+        }
+
+        /// <summary>Lo vuelve a colgar en el soporte (al iniciar o repetir la sesión).</summary>
+        public void Devolver()
+        {
+            transform.SetParent(_padreSoporte, false);
+            transform.localPosition = _posSoporte;
+            transform.localRotation = _rotSoporte;
+            _rb.isKinematic = true;
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            EnSoporte = true;
+            _soltado = false;
+        }
+
+        /// <summary>Para tomarlo sin XRI (modo PC): mismo efecto que el primer agarre.</summary>
+        public void MarcarRetirado()
+        {
+            if (!EnSoporte) return;
+            EnSoporte = false;
+            alRetirarDelSoporte?.Invoke();
         }
 
         void OnEnable()

@@ -66,6 +66,13 @@ namespace URBIS.Sesion
             if (gestor == null) gestor = FindAnyObjectByType<GestorSesion>();
             if (volumen == null) volumen = GetComponent<Collider>();
             _interactable = GetComponent<XRBaseInteractable>();
+
+            // Las acciones se señalan o se atraviesan: sus colliders nunca deben frenar ni empujar al jugador
+            // (el XR Origin puede estar en cualquier capa, así que no basta con la matriz de capas).
+            var propios = GetComponentsInChildren<Collider>(true);
+            foreach (var cc in FindObjectsByType<CharacterController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var c in propios)
+                    Physics.IgnoreCollision(c, cc, true);
         }
 
         void OnEnable()

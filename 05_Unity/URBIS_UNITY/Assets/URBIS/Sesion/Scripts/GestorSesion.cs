@@ -42,6 +42,9 @@ namespace URBIS.Sesion
         public bool fuegoCreceEnAprendizaje = false;
         [Range(0, 1), Tooltip("Intensidad mínima al aplicar el efecto escalar_foco (conato).")]
         public float intensidadAlEscalar = 0.6f;
+        [Tooltip("Estado en el que el humo pasa a llama pequeña (C03: «Aparece una llama pequeña»).")]
+        public string estadoLlamaPequena = "C03";
+        [Range(0, 1)] public float intensidadLlamaPequena = 0.22f;
 
         [Header("Sin menú (pruebas)")]
         [Tooltip("Si no hay menú en la escena, inicia la sesión al dar Play con este modo.")]
@@ -165,6 +168,10 @@ namespace URBIS.Sesion
 
         public bool EvacuarYa() => Motor != null && Motor.EvacuarYa() != null;
 
+        /// <summary>Evento del escenario para el CSV (ej. los cuatro pasos del extintor). No cambia el flujo.</summary>
+        public void RegistrarEvento(string accion, string detalle = null)
+            => _registro?.Evento(_tiempoActivo, Motor?.Actual?.Id, accion, null, null, detalle);
+
         /// <summary>Cambia una condición de la sesión en vivo (ej. el humo bloquea el tramo antes de C07).</summary>
         public void CambiarCondicion(string clave, bool valor)
         {
@@ -239,6 +246,13 @@ namespace URBIS.Sesion
             _tiempoActivo = 0f;
             RestablecerEscena();
             if (guardarCsv) _registro = RegistroSesion.Crear(modo);
+            // Rama C04: solo con la práctica supervisada activada en el menú (rol formado y autorizado).
+            if (Preferencias != null && Preferencias.practicaExtintor)
+            {
+                Motor.CambiarCondicion("practica_autorizada", true);
+                Motor.CambiarCondicion("condiciones_intervencion", true);
+                _registro?.Evento(0f, null, "configuracion", null, null, "practica_extintor_autorizada");
+            }
             if (menu != null) menu.Ocultar();
         }
 
@@ -250,6 +264,11 @@ namespace URBIS.Sesion
                 _focoIniciado = true;
                 foco.Iniciar();
                 ActualizarCrecimientoFuego();
+            }
+            if (estado.Id == estadoLlamaPequena && foco != null)
+            {
+                foco.Iniciar();
+                foco.intensidad = Mathf.Max(foco.intensidad, intensidadLlamaPequena);
             }
             alEntrarEstado?.Invoke(estado.Id);
             NotificarEstado();
