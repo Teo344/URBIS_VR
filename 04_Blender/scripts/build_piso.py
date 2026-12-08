@@ -563,6 +563,9 @@ def P(px, py): return (X(px), Y(py))
 
 # ---------- muros (ejes) -------------------------------------------------------------
 WALLS = {}
+# Vanos con vidrio que dan al vacío en las plantas 1-3 (sin interiores ni exterior modelado).
+# Cada entrada: (orientación 'h'|'v', u0, u1, coordenada del muro, z0, z1). Se cubren con cortinas oscuras.
+CORTINAS = []
 def add_wall(wid, a, b, ext=True):
     WALLS[wid] = dict(a=P(*a), b=P(*b), ops=[], ext=ext)
 
@@ -672,6 +675,7 @@ def build_wall(mb, w, m_):
                 um = o0 + k * (o1 - o0) / n_m
                 B(um - 0.022, um + 0.022, z0, z1, M["perfil_negro"], 0.09)
             B(o0 + f, o1 - f, z0 + f, z1 - f, M["vidrio_oscuro"], 0.008)
+            CORTINAS.append(("h" if horiz else "v", o0 + f, o1 - f, c, z0 + f, min(z1, top) - f))
         cur = o1
     B(cur, hi, 0, RH)
 
@@ -1252,14 +1256,9 @@ def hall_estructura(mb):
                 continue
             mb.box((cx, cy, RH/2), (0.38, 0.38, RH), ap if (1 <= i <= 3 and 1 <= j <= 3) else pd)
 
-    # Pozo central (12 x 12 m): antepecho perimetral de 1.10 m + viga superior (abierto al centro)
-    pt, ph = 0.22, 1.10
-    for y in (V_Y0 + pt/2, V_Y1 - pt/2):
-        mb.box(((V_X0 + V_X1)/2, y, ph/2), (V_X1 - V_X0, pt, ph), ap)
-        mb.box(((V_X0 + V_X1)/2, y, RH - 0.16), (V_X1 - V_X0, pt, 0.32), ap)
-    for x in (V_X0 + pt/2, V_X1 - pt/2):
-        mb.box((x, (V_Y0 + V_Y1)/2, ph/2), (pt, V_Y1 - V_Y0 - 2*pt, ph), ap)
-        mb.box((x, (V_Y0 + V_Y1)/2, RH - 0.16), (pt, V_Y1 - V_Y0 - 2*pt, 0.32), ap)
+    # El antepecho del pozo va en su propio objeto (Planta4_Pozo_Antepecho, más abajo): las plantas 1-3 lo
+    # conservan y la planta 4 no, porque ahí el centro se cubre con piso para que el estudiante pueda cruzarlo.
+    pt = 0.22
 
     # Franja de losa de entrepiso (z = RH .. RH + 0.30) para sellar juntas entre pisos
     SLAB = 0.30
@@ -1269,7 +1268,6 @@ def hall_estructura(mb):
         mb.box((x0, (y0+y1)/2, RH + SLAB/2), (T, y1 - y0, SLAB), m_)
         mb.box((x1, (y0+y1)/2, RH + SLAB/2), (T, y1 - y0, SLAB), m_)
     losa_perimetro(H_X0, H_Y0, H_X1, H_Y1, pd)
-    losa_perimetro(V_X0 + pt/2, V_Y0 + pt/2, V_X1 - pt/2, V_Y1 - pt/2, ap)
     losa_perimetro(0.0, 0.0, X(1050.5), Y(361.5), pd)
     losa_perimetro(X(330.5), Y(361.5), X(1042.5), Y(131.5), pd)
     # Columnas también cubren el espesor de losa (RH .. RH + SLAB)
@@ -1289,6 +1287,7 @@ def hall_estructura(mb):
             xm = x0 + k * (x1 - x0) / n_m
             mb.box((xm, y, 1.725), (0.045, 0.08, 1.50), pn)
         mb.box(((x0+x1)/2, y, 1.725), (x1-x0 - 0.05, 0.008, 1.45), vidrio_mat)
+        CORTINAS.append(("h", x0, x1, y, 1.0, 2.45))
 
     def tramo_ventana_v(y0, y1, x, vidrio_mat=vd):
         if y1 - y0 < 0.2: return
@@ -1301,6 +1300,7 @@ def hall_estructura(mb):
             ym = y0 + k * (y1 - y0) / n_m
             mb.box((x, ym, 1.725), (0.08, 0.045, 1.50), pn)
         mb.box((x, (y0+y1)/2, 1.725), (0.008, y1-y0 - 0.05, 1.45), vidrio_mat)
+        CORTINAS.append(("v", y0, y1, x, 1.0, 2.45))
 
     def puerta_doble_cerrada_v(y0, y1, x):
         ym = (y0 + y1) / 2
@@ -1311,6 +1311,7 @@ def hall_estructura(mb):
         mb.box((x, ym, 1.12), (0.045, 0.06, 2.20), pn)
         mb.box((x, ym, 1.12), (0.008, y1 - y0 - 0.12, 2.15), vdo)
         mb.box((x, ym, 2.47), (0.008, y1 - y0 - 0.12, 0.36), vd)
+        CORTINAS.append(("v", y0 + 0.06, y1 - 0.06, x, 0.05, RH - 0.06))
 
     # Muro Sur extensión (al este de G401 hasta esquina SE)
     tramo_ventana_h(X(1042.5) + T/2, H_X1, H_Y0, vd)
@@ -1330,6 +1331,7 @@ def hall_estructura(mb):
     mb.box((H400_CX, H_Y1, 1.12), (0.06, 0.045, 2.20), pn)
     mb.box((H400_CX, H_Y1, 1.12), (W_H400 - 0.12, 0.008, 2.15), vdo)
     mb.box((H400_CX, H_Y1, 2.47), (W_H400 - 0.12, 0.006, 0.36), vd)
+    CORTINAS.append(("h", h_x0 + 0.06, h_x1 - 0.06, H_Y1, 0.05, RH - 0.06))
     mb.box((H400_CX, H_Y1 - 0.055, 2.47), (0.38, 0.006, 0.20), M["letrero"])
     texto(mb, "H-400", (H400_CX, H_Y1 - 0.060, 2.47), 0.085, M["plastico_negro"])
     # Letrero "H  Aulas" y bote rojo junto a H-400 (foto 3)
@@ -1438,16 +1440,90 @@ shell("Muros", muros, C_MUROS)
 shell("Pared_Pasillo", lambda mb: build_wall(mb, WALLS["Pared_Pasillo"], M["pared"]), C_MUROS)
 
 
-# ================================================================== PISOS SUPERIORES (3 pisos idénticos encima -> 4 pisos en total)
+# ================================================================== POZO: antepecho (solo plantas 1-3) y centro transitable (solo planta 4)
+M["cortina"] = mat("M_CortinaOscura", (0.035, 0.040, 0.045), 0.92)
+
+def pozo_antepecho(mb):
+    """Antepecho perimetral de 1.10 m del pozo (plantas 2, 3 y 4; la planta 1 es un patio despejado)."""
+    ap, pt, ph = M["antepecho_pozo"], 0.22, 1.10
+    for y in (V_Y0 + pt/2, V_Y1 - pt/2):
+        mb.box(((V_X0 + V_X1)/2, y, ph/2), (V_X1 - V_X0, pt, ph), ap)
+    for x in (V_X0 + pt/2, V_X1 - pt/2):
+        mb.box((x, (V_Y0 + V_Y1)/2, ph/2), (pt, V_Y1 - V_Y0 - 2*pt, ph), ap)
+shell("Planta4_Pozo_Antepecho", pozo_antepecho, C_HALL)
+
+def pozo_borde(mb):
+    """Viga superior + borde de losa alrededor del pozo (todas las plantas)."""
+    ap, pt, SLAB = M["antepecho_pozo"], 0.22, 0.30
+    for y in (V_Y0 + pt/2, V_Y1 - pt/2):
+        mb.box(((V_X0 + V_X1)/2, y, RH - 0.16), (V_X1 - V_X0, pt, 0.32), ap)
+    for x in (V_X0 + pt/2, V_X1 - pt/2):
+        mb.box((x, (V_Y0 + V_Y1)/2, RH - 0.16), (pt, V_Y1 - V_Y0 - 2*pt, 0.32), ap)
+    x0, y0, x1, y1 = V_X0 + pt/2, V_Y0 + pt/2, V_X1 - pt/2, V_Y1 - pt/2
+    mb.box(((x0+x1)/2, y0, RH + SLAB/2), (x1 - x0 + T, T, SLAB), ap)
+    mb.box(((x0+x1)/2, y1, RH + SLAB/2), (x1 - x0 + T, T, SLAB), ap)
+    mb.box((x0, (y0+y1)/2, RH + SLAB/2), (T, y1 - y0, SLAB), ap)
+    mb.box((x1, (y0+y1)/2, RH + SLAB/2), (T, y1 - y0, SLAB), ap)
+shell("Planta4_Pozo_Borde", pozo_borde, C_HALL)
+
+# Planta 1 (planta baja): el fondo del pozo es un patio despejado con el mismo piso de baldosa blanca de las
+# galerías. Solo se crea la malla; el objeto P1_Patio_Piso se agrega tras generar las copias (no va en la planta 4).
+MALLA_PATIO = mesh_from("Patio_Piso", lambda mb: rect_floor(mb, V_X0, V_Y0, V_X1, V_Y1, juntas=False))
+
+# Plantas 1-3: cortinas oscuras detrás de cada vidrio que da al vacío, del lado contrario a la galería
+HALL_CX, HALL_CY = (H_X0 + H_X1) / 2, (H_Y0 + H_Y1) / 2
+def cortinas(mb):
+    for (o, u0, u1, c, z0, z1) in CORTINAS:
+        if o == "h":
+            s = 1 if c > HALL_CY else -1
+            mb.box(((u0 + u1)/2, c + s*0.12, (z0 + z1)/2), (u1 - u0, 0.02, z1 - z0), M["cortina"])
+        else:
+            s = 1 if c > HALL_CX else -1
+            mb.box((c + s*0.12, (u0 + u1)/2, (z0 + z1)/2), (0.02, u1 - u0, z1 - z0), M["cortina"])
+shell("Cortinas_Pisos_Inferiores", cortinas, C_HALL)
+print(f"Cortinas para plantas 1-3: {len(CORTINAS)} vanos")
+
+SOLO_PLANTA4 = ()                                   # (nada exclusivo de la planta 4 por ahora)
+SOLO_COPIAS = ("Cortinas_Pisos_Inferiores",)        # existe en las plantas 1-3; se quita de la planta 4 tras copiar
+
+# ================================================================== PISOS INFERIORES (planta 4 arriba; plantas 1-3 debajo como copias livianas)
+# Edificio real: las aulas G401-G406 están en la PLANTA 4 (último piso) y se evacua BAJANDO por las gradas.
+# Por eso el piso detallado (donde empieza el estudiante) se sube a z = 9 m y debajo quedan las plantas 1-3
+# como COPIAS LIVIANAS: solo lo que se ve desde las gradas o a través del pozo central (galerías y estructura).
+# Los muebles de aulas, bodegas, isla y baños NO se copian (no se ven y costaban ~430k tris en Quest).
 N_PISOS = 4
 H_PISO = RH + 0.30          # 3.00 m piso a piso (2.70 m libre + 0.30 m losa de entrepiso)
+Z_PLANTA4 = (N_PISOS - 1) * H_PISO   # 9.00 m: altura del piso detallado
+
+# En las copias se conserva un objeto si es de las galerías (Planta4_*) o si es estructura.
+ESTRUCTURA_COPIA = ("Piso", "Techo", "CieloRaso", "Muros", "Pared", "Puerta", "Estructura", "Salida",
+                    "Flecha", "Extintor", "Ventana", "Vidrio", "Columna", "Antepecho", "Baranda")
+
+# Interior del bloque G-400 (aulas, isla, bodegas, oficina Monster, baños, rótulos de puertas): no se ve desde
+# las gradas ni desde el pozo, así que en las copias se omite completo.
+INTERIOR_G400 = ("AULA_", "G40", "Isla_", "Bodega_", "Monster_", "Bano_", "Rotulos")
+
+def va_en_copia(ob):
+    if ob.type == 'EMPTY':
+        return not ob.name.startswith(("Nav_", "NPC_", "AULA_"))   # navegación y NPC solo existen en la planta 4
+    if ob.name.startswith(SOLO_PLANTA4):
+        return False
+    if ob.name.startswith(SOLO_COPIAS):
+        return True
+    if ob.name.startswith("Planta4_"):
+        return True
+    if ob.name.startswith(INTERIOR_G400):
+        return False
+    return any(k in ob.name for k in ESTRUCTURA_COPIA)
 
 base_objs = list(C_PISO.all_objects)
-for piso_idx in range(2, N_PISOS + 1):
+for piso_idx in range(1, N_PISOS):                       # plantas 1, 2 y 3
     dz = (piso_idx - 1) * H_PISO
     C_UP = coll(f"PISO_{piso_idx:02d}", C_PISO)
     mapa = {}
     for ob in base_objs:
+        if not va_en_copia(ob):
+            continue
         nob = bpy.data.objects.new(f"P{piso_idx}_{ob.name}", ob.data)  # malla compartida (instancia liviana)
         nob.location = ob.location.copy()
         nob.rotation_euler = ob.rotation_euler.copy()
@@ -1462,6 +1538,22 @@ for piso_idx in range(2, N_PISOS + 1):
             nob.parent = mapa[ob.parent]
         else:
             nob.location.z += dz
+
+# Planta 1 (planta baja): el centro es un patio despejado -> sin antepecho y con piso de baldosa (z = 0)
+p1_ante = bpy.data.objects.get("P1_Planta4_Pozo_Antepecho")
+if p1_ante:
+    bpy.data.objects.remove(p1_ante)
+bpy.data.collections["PISO_01"].objects.link(bpy.data.objects.new("P1_Patio_Piso", MALLA_PATIO))
+
+# Antepecho del pozo y cortinas: existen en las plantas 1-3 pero no en la planta 4
+for ob in [o for o in base_objs if o.name in SOLO_COPIAS]:
+    base_objs.remove(ob)
+    bpy.data.objects.remove(ob)
+
+# El piso detallado sube a la planta 4 (solo los objetos raíz; los hijos se mueven con su padre)
+for ob in base_objs:
+    if ob.parent is None or ob.parent not in base_objs:
+        ob.location.z += Z_PLANTA4
 
 # ================================================================== GRADAS EN U (IDA Y VUELTA) ENTRE LOS 4 PISOS + ASCENSOR (según foto)
 C_GRADAS = coll("GRADAS_ENTRE_PISOS", C_PISO)
@@ -1579,7 +1671,7 @@ NODOS = {}      # nombre -> (x, y, tipo)
 ARISTAS = set()
 def nodo(nombre, x, y, tipo):
     NODOS[nombre] = (round(x, 3), round(y, 3), tipo)
-    empty(nombre, (x, y, 0), tipo='SPHERE' if tipo == "pasillo" else 'SINGLE_ARROW', size=0.25 if tipo == "pasillo" else 0.4)
+    empty(nombre, (x, y, Z_PLANTA4), tipo='SPHERE' if tipo == "pasillo" else 'SINGLE_ARROW', size=0.25 if tipo == "pasillo" else 0.4)
 def arista(a, b):
     ARISTAS.add(tuple(sorted((a, b))))
 
@@ -1665,8 +1757,8 @@ for a, b in (
 ):
     arista(a, b)
 
-empty("NPC_Spawn_01", (X(420), Y(479), 0), tipo='CIRCLE', size=0.5)
-empty("NPC_Spawn_02", (X(850), Y(440), 0), tipo='CIRCLE', size=0.5)
+empty("NPC_Spawn_01", (X(420), Y(479), Z_PLANTA4), tipo='CIRCLE', size=0.5)
+empty("NPC_Spawn_02", (X(850), Y(440), Z_PLANTA4), tipo='CIRCLE', size=0.5)
 
 # siguiente salto hacia las salidas de Planta 4 (BFS desde SE y NO) -> ruta de evacuación para el NPC
 from collections import deque
@@ -1695,7 +1787,8 @@ NAV_JSON = {
     "sistema": "Coordenadas de Blender en metros: X = este, Y = norte, Z = arriba. Los mismos puntos están como "
                "objetos vacíos (Empty) en el FBX/GLB, colección 'Navegacion NPC', con el mismo nombre.",
     "escala_plano_m_por_px": S,
-    "nodos": {n: dict(x=v[0], y=v[1], z=0.0, tipo=v[2]) for n, v in sorted(NODOS.items())},
+    "nodos": {n: dict(x=v[0], y=v[1], z=Z_PLANTA4, tipo=v[2]) for n, v in sorted(NODOS.items())},
+    "nota_alturas": "Los nodos están en la planta 4 (z = 9 m). Las plantas 1-3 son copias livianas sin navegación.",
     "aristas": sorted([list(a) for a in ARISTAS]),
     "evacuacion_siguiente_nodo": {n: sig.get(n) for n in sorted(NODOS)},
     "espacios": ESPACIOS,
@@ -1716,11 +1809,11 @@ C_RENDER = coll("Render (no exportar)")
 for (lx, ly, sx, sy, e) in LUCES:
     ld = bpy.data.lights.new("Luz_Panel", 'AREA'); ld.energy = e
     ld.shape = 'RECTANGLE'; ld.size = sx; ld.size_y = sy
-    ob = bpy.data.objects.new("Luz_Panel", ld); ob.location = (lx, ly, RH - 0.06)
+    ob = bpy.data.objects.new("Luz_Panel", ld); ob.location = (lx, ly, Z_PLANTA4 + RH - 0.06)
     C_RENDER.objects.link(ob)
 for f in range(N_PISOS):
     zf = f * H_PISO
-    if f > 0:
+    if f < N_PISOS - 1:                 # galerías de las plantas 1-3 (la planta 4 ya tiene sus luces arriba)
         for (lx, ly, rot) in HALL_LUCES:
             ld = bpy.data.lights.new(f"Luz_Hall_P{f+1}", 'AREA'); ld.energy = 85
             ld.shape = 'RECTANGLE'; ld.size = 1.2 if rot else 0.6; ld.size_y = 0.6 if rot else 1.2
@@ -1734,8 +1827,8 @@ for f in range(N_PISOS):
 
 cam_d = bpy.data.cameras.new("Camara"); cam_d.lens = 16
 cam = bpy.data.objects.new("Camara_Pasillo", cam_d)
-cam.location = (X(200), Y(479), 1.7)
-dv = Vector((X(686.5), Y(380), 1.1)) - cam.location
+cam.location = (X(200), Y(479), Z_PLANTA4 + 1.7)
+dv = Vector((X(686.5), Y(380), Z_PLANTA4 + 1.1)) - cam.location
 cam.rotation_euler = dv.to_track_quat('-Z', 'Y').to_euler()
 C_RENDER.objects.link(cam)
 scene.camera = cam
