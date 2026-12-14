@@ -78,6 +78,20 @@ class MeshBuilder:
         for f in {f for v in verts for f in v.link_faces}:
             f.material_index = mi
 
+    def box_shear_xz(self, center, size, m, slope_xz=0.0):
+        """Caja con extremos X verticales y caras superior/inferior inclinadas (dz/dx = slope_xz)."""
+        cx, cy, cz = center
+        sx, sy, sz = size
+        mi = self._mi(m)
+        res = bmesh.ops.create_cube(self.bm, size=1.0)
+        verts = res["verts"]
+        sh = Matrix.Identity(4)
+        sh[2][0] = slope_xz
+        mtx = Matrix.Translation((cx, cy, cz)) @ sh @ Matrix.Diagonal((sx, sy, sz, 1))
+        bmesh.ops.transform(self.bm, matrix=mtx, verts=verts)
+        for f in {f for v in verts for f in v.link_faces}:
+            f.material_index = mi
+
     def cyl(self, center, radius, depth, m, segs=16, axis='Z'):
         mi = self._mi(m)
         res = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=segs,
@@ -352,7 +366,10 @@ M["vidrio"] = mat_vidrio("M_Vidrio")
 M["vidrio_oscuro"] = mat_vidrio("M_VidrioOscuro", tint=(0.04, 0.06, 0.07), alpha=0.72)
 M["antepecho_pozo"] = mat("M_AntepechoPozo", (0.83, 0.80, 0.74), 0.82)
 M["azul_tacho"] = mat("M_AzulTacho", (0.04, 0.25, 0.65), 0.45)
-M["acero_ascensor"] = mat("M_AceroAscensor", (0.62, 0.64, 0.66), 0.28, 0.85)
+M["acero_ascensor"] = mat("M_AceroAscensor", (0.72, 0.74, 0.76), 0.22, 0.90)
+M["pared_dado"] = mat("M_ParedDadoAmarillo", (0.76, 0.65, 0.36), 0.38)
+M["pared_alta"] = mat("M_ParedCremaAlta", (0.87, 0.85, 0.79), 0.85)
+M["negro_brillante"] = mat("M_NegroBrillante", (0.015, 0.015, 0.018), 0.18, 0.15)
 M["letrero"] = mat("M_LetreroBlanco", (0.90, 0.90, 0.88), 0.6)
 M["zocalo_verde"] = mat("M_ZocaloVerde", (0.008, 0.05, 0.03), 0.4)
 M["gris_claro"] = mat("M_PlasticoGrisClaro", (0.55, 0.56, 0.57), 0.5)
@@ -1215,8 +1232,8 @@ V_Y0, V_Y1 = H_Y0 + BAY, H_Y0 + 3 * BAY
 G400_CX = (XS0 + XS1) / 2
 H400_CX = (H_X0 + H_X1) - G400_CX
 W_H400 = XS1 - XS0
-NW_Y0, NW_Y1 = H_Y1 - 4.4, H_Y1 - 0.8
-SE_Y0, SE_Y1 = H_Y0 + 0.8, H_Y0 + 4.4
+NW_Y0, NW_Y1 = H_Y1 - 6.00, H_Y1          # 6.00 m de ancho de gradas (ascensor abre E–O a la alcoba protruyente)
+SE_Y0, SE_Y1 = H_Y0, H_Y0 + 6.00          # 6.00 m de ancho de gradas (ascensor abre E–O a la alcoba protruyente)
 SW_D0, SW_D1 = H_Y0 + 1.4, H_Y0 + 3.2
 NE_D0, NE_D1 = H_Y1 - 3.2, H_Y1 - 1.4
 
@@ -1313,12 +1330,12 @@ def hall_estructura(mb):
         mb.box((x, ym, 2.47), (0.008, y1 - y0 - 0.12, 0.36), vd)
         CORTINAS.append(("v", y0 + 0.06, y1 - 0.06, x, 0.05, RH - 0.06))
 
-    # Muro Sur extensión (al este de G401 hasta esquina SE)
-    tramo_ventana_h(X(1042.5) + T/2, H_X1, H_Y0, vd)
+    # Muro Sur extensión (al este de G401 hasta abertura de Alcoba SE en H_X1 - 2.06)
+    tramo_ventana_h(X(1042.5) + T/2, H_X1 - 2.06, H_Y0, vd)
 
-    # Muro Norte (H-400 + ventanales oscuros + ventanal panorámico NO)
+    # Muro Norte (abertura Alcoba NO en H_X0..H_X0+2.06 + ventanal panorámico NO + H-400 + ventanales oscuros)
     h_x0, h_x1 = H400_CX - W_H400/2, H400_CX + W_H400/2
-    tramo_ventana_h(H_X0, H_X0 + BAY, H_Y1, vd)
+    tramo_ventana_h(H_X0 + 2.06, H_X0 + BAY, H_Y1, vd)
     tramo_ventana_h(H_X0 + BAY, h_x0 - 0.35, H_Y1, vdo)
     mb.box((h_x0 - 0.175, H_Y1, RH/2), (0.35, T, RH), pd)
     mb.box((h_x1 + 0.175, H_Y1, RH/2), (0.35, T, RH), pd)
@@ -1346,34 +1363,42 @@ def hall_estructura(mb):
     texto(mb, "G-400", (G400_CX, H_Y0 + 0.060, 2.47), 0.085, M["plastico_negro"], rot_z=math.pi)
     placa(mb, XS1 + 0.45, H_Y0 + T/2, 2.00, (0, 1), "LABORATORIOS\nG401 - G406", w=0.56, h=0.34, size=0.048)
 
-    # Muro Oeste (puerta doble SO + ventanas panorámicas + salida gradas NO)
+    # Muro Oeste (puerta doble SO + ventanas panorámicas + muro sólido tras baños NO 3.70 m + vano gradas NO y pasillo ascensor)
     mb.box((H_X0, (H_Y0 + SW_D0)/2, RH/2), (T, SW_D0 - H_Y0, RH), pd)
     puerta_doble_cerrada_v(SW_D0, SW_D1, H_X0)
     mb.box((H_X0, (SW_D1 + V_Y0)/2, RH/2), (T, V_Y0 - SW_D1, RH), pd)
-    tramo_ventana_v(V_Y0, V_Y1, H_X0, vd)
-    mb.box((H_X0, (V_Y1 + NW_Y0)/2, RH/2), (T, NW_Y0 - V_Y1, RH), pd)
-    mb.box((H_X0, (NW_Y1 + H_Y1)/2, RH/2), (T, H_Y1 - NW_Y1, RH), pd)
+    tramo_ventana_v(V_Y0, V_Y1 - 3.70, H_X0, vd)
+    mb.box((H_X0, V_Y1 - 1.85, RH/2), (T, 3.70, RH), pd)        # muro sólido frente a baños NO (3.70 m) y reciclaje
+    # (NW_Y0 .. H_Y1 queda abierto para gradas amplias de 4.40 m + pasillo del ascensor de 1.60 m)
 
-    # Muro Este (salida gradas SE + ventanas panorámicas + puerta doble NE)
-    mb.box((H_X1, (H_Y0 + SE_Y0)/2, RH/2), (T, SE_Y0 - H_Y0, RH), pd)
-    mb.box((H_X1, (SE_Y1 + V_Y0)/2, RH/2), (T, V_Y0 - SE_Y1, RH), pd)
-    tramo_ventana_v(V_Y0, V_Y1, H_X1, vd)
+    # Muro Este (vano gradas SE y pasillo ascensor + muro sólido tras baños SE 3.70 m + ventanas panorámicas + puerta doble NE)
+    # (H_Y0 .. SE_Y1 queda abierto para pasillo del ascensor de 1.60 m + gradas amplias de 4.40 m)
+    mb.box((H_X1, V_Y0 + 1.85, RH/2), (T, 3.70, RH), pd)        # muro sólido frente a baños SE (3.70 m) y reciclaje
+    tramo_ventana_v(V_Y0 + 3.70, V_Y1, H_X1, vd)
     mb.box((H_X1, (V_Y1 + NE_D0)/2, RH/2), (T, NE_D0 - V_Y1, RH), pd)
     puerta_doble_cerrada_v(NE_D0, NE_D1, H_X1)
     mb.box((H_X1, (NE_D1 + H_Y1)/2, RH/2), (T, H_Y1 - NE_D1, RH), pd)
 
     # Estación de 3 tachos de reciclaje (verde, azul, negro) junto a cada acceso de gradas + letrero verde SALIDA
     def estacion_reciclaje(x_wall, y_c, dir_in):
-        # x_wall: cara interior del muro; dir_in: +1 mira al Este, -1 mira al Oeste
         x_b = x_wall + dir_in * 0.22
         mb.box((x_b, y_c, 0.96), (0.04, 1.10, 0.28), M["pared_blanca"])       # cartel superior blanco
         for dy in (-0.54, 0.54):
             mb.box((x_b, y_c + dy, 0.56), (0.03, 0.03, 1.12), M["pared_blanca"])
         for dy, tm in ((-0.34, M["verde_senal"]), (0.0, M["azul_tacho"]), (0.34, M["plastico_negro"])):
             mb.box((x_b, y_c + dy, 0.36), (0.28, 0.26, 0.72), tm)
-        # letrero verde SALIDA sobre el vano de gradas mirando al pasillo
-    estacion_reciclaje(H_X0 + T/2, NW_Y0 - 0.85, +1)
-    estacion_reciclaje(H_X1 - T/2, SE_Y1 + 0.85, -1)
+    estacion_reciclaje(H_X0 + T/2, V_Y1 - 0.82, +1)
+    estacion_reciclaje(H_X1 - T/2, V_Y0 + 0.82, -1)
+
+    # Bancas de madera bajo los ventanales panorámicos en el acceso a gradas (foto 1)
+    def banca_galeria(xc, yc, rot_z=0.0):
+        mb.box((xc, yc, 0.44), (1.45, 0.38, 0.04), M["madera_cerezo"], rot_z=rot_z)
+        for sx in (-0.62, 0.62):
+            lx = xc + sx * math.cos(rot_z)
+            ly = yc + sx * math.sin(rot_z)
+            mb.box((lx, ly, 0.21), (0.04, 0.34, 0.42), M["metal_negro"], rot_z=rot_z)
+    banca_galeria(H_X1 - 3.1, H_Y0 + 0.42, 0.0)
+    banca_galeria(H_X0 + 3.1, H_Y1 - 0.42, 0.0)
 
     for (x_borde, y0, y1, dir_x) in ((H_X0, NW_Y0, NW_Y1, -1), (H_X1, SE_Y0, SE_Y1, +1)):
         fx = -dir_x
@@ -1555,115 +1580,643 @@ for ob in base_objs:
     if ob.parent is None or ob.parent not in base_objs:
         ob.location.z += Z_PLANTA4
 
-# ================================================================== GRADAS EN U (IDA Y VUELTA) ENTRE LOS 4 PISOS + ASCENSOR (según foto)
+# ================================================================== GRADAS EN U (IDA Y VUELTA) + ALCOBA DEL ASCENSOR + CONEXIÓN ACRISTALADA (según 10 fotos reales)
 C_GRADAS = coll("GRADAS_ENTRE_PISOS", C_PISO)
 
 def caja_gradas(mb, x_borde, yc, dir_x):
     """
-    Caja de escaleras en U de 4 pisos (z = 0, 3, 6, 9 m) junto a cada salida (SE y NO).
-    Coordenadas locales: u = hacia afuera (dir_x), v = derecha mirando hacia la grada desde el hall.
-    - Mitad derecha (+v): primer tramo sube (9 gradas) hacia el descanso intermedio (+1.50 m).
-    - Mitad izquierda (-v): segundo tramo sube de vuelta (9 gradas) hasta el piso superior (+3.00 m).
-    - Junto al costado derecho: puerta metálica de ascensor en cada piso.
+    Caja de escaleras en U de 4 pisos (z = 0, 3, 6, 9 m) + alcoba luminosa de ascensor en esquina:
+    - 10 escalones por subtramo (20 por piso, contrahuella 15 cm, huella 27 cm) con baldosa bitono
+      (centro blanco + franjas laterales gris-verde), perfil antideslizante negro y barredera verde escalonada.
+    - Murete divisor central bitono con remate negro brillante y doble pasamanos de acero inoxidable envolvente.
+    - Pasamanos de acero inoxidable en muros laterales, señalética 'BAJE/SUBA POR LA DERECHA' y 'VIA DE EVACUACION'.
+    - Descansos intermedios (+1.50 m) con mampara acristalada completa (puerta doble con tiradores de acero)
+      y vestíbulo luminoso detrás (referencia Centro de Posgrados / Bloque D).
+    - Alcoba dedicada del ascensor al costado derecho (+v) con puertas dobles de acero inoxidable en nicho,
+      botonera vertical negro/plata, aviso de no usar en incendio y dos ventanales panorámicos en esquina.
     """
     vy = -dir_x                         # dir_x=+1 (Este) -> derecha=-Y; dir_x=-1 (Oeste) -> derecha=+Y
-    W_ST = 3.60                         # ancho interior de la caja de gradas (v: -1.80 .. +1.80)
-    U_VEST = 1.15                       # vestíbulo de entrada antes del primer escalón
-    N_P = 9                             # 9 escalones por subtramo (18 por piso -> contrahuella 16.67 cm)
-    HUELLA = 0.28                       # 9 * 0.28 = 2.52 m
-    CONTRA = H_PISO / (2 * N_P)         # 0.1667 m
-    U_MID = U_VEST + N_P * HUELLA       # 3.67 m
-    U_BACK = U_MID + 1.48               # 5.15 m (descanso intermedio de 1.48 m)
+    W_ST = 6.00                         # gradas extendidas a módulo completo (v: -3.00 .. +3.00 -> 2.87 m por tramo!)
+    U_VEST = 1.35                       # vestíbulo amplio antes del primer escalón
+    N_P = 10                            # 10 escalones por subtramo (20 por piso -> contrahuella 15 cm, foto 2)
+    HUELLA = 0.28                       # 10 * 0.28 = 2.80 m
+    CONTRA = H_PISO / (2 * N_P)         # 0.15 m exactos
+    U_MID = U_VEST + N_P * HUELLA       # 4.15 m
+    U_BACK = U_MID + 1.75               # 5.90 m (descanso intermedio amplio)
+    U_LOBBY = U_BACK + 2.20             # 8.10 m (vestíbulo acristalado de referencia tras la mampara)
     H_TOT = N_PISOS * H_PISO            # 12.00 m
-    V_PAR = 0.10                        # semiespesor del murete divisor central (0.20 m total)
-    W_TR = W_ST/2 - V_PAR               # ancho de cada tramo = 1.70 m
-    V_DER = V_PAR + W_TR/2              # +0.95 m (tramo inferior que sube)
-    V_IZQ = -(V_PAR + W_TR/2)           # -0.95 m (tramo superior que regresa)
-    ANG_R = math.atan2(H_PISO/2, N_P * HUELLA)   # ángulo de rampa (~30.8°)
+    V_PAR = 0.13                        # semiespesor del murete divisor central (0.26 m total)
+    W_TR = W_ST/2 - V_PAR               # ancho de cada tramo = 2.87 m
+    V_DER = V_PAR + W_TR/2              # +1.565 m (tramo derecho que sube)
+    V_IZQ = -(V_PAR + W_TR/2)           # -1.565 m (tramo izquierdo que regresa / baja desde piso sup.)
+    ANG_R = math.atan2(H_PISO/2, N_P * HUELLA)   # ángulo de rampa (~28.2°)
     L_R = math.hypot(N_P * HUELLA, H_PISO/2)
 
+    # Alcoba y ducto del ascensor protruyentes (+2.00 m fuera de H_Y0 / H_Y1):
+    # Puertas del ascensor orientadas en sentido E–O (eje X), abriendo directo hacia la alcoba (-u)!
+    V_ASC_IN = W_ST / 2                 # +3.00 m (alineado exacto con H_Y0 / H_Y1)
+    Z_DADO = 1.22                       # altura del zócalo pintado amarillo-beige (fotos 2-10)
+
+    pd_d = M["pared_dado"]
+    pd_a = M["pared_alta"]
+    ac = M["acero_ascensor"]
+    nb = M["negro_brillante"]
+    pn = M["perfil_negro"]
+    vd = M["vidrio"]
+
     def b(uc, vc, zc, su, sv, sz, mat_, tilt_u=0.0):
-        # tilt_u > 0 inclina +u hacia +Z
         wx = x_borde + dir_x * uc
         wy = yc + vy * vc
-        # Rotación alrededor del eje Y global: rot_y = -dir_x * tilt_u sube +u hacia +Z
         mb.box((wx, wy, zc), (su, sv, sz), mat_, rot_y=-dir_x * tilt_u)
 
-    # Muros envolventes de la caja (izquierdo, derecho con hueco de ascensor, fondo con ventanal y techo superior)
-    b(U_BACK/2, -W_ST/2 - T/2, H_TOT/2, U_BACK + T, T, H_TOT, M["pared"])
-    b(U_BACK/2, +W_ST/2 + T/2, H_TOT/2, U_BACK + T, T, H_TOT, M["pared"])
-    # Muro posterior con franja central de vidrio (iluminación de escaleras, como en la foto)
-    b(U_BACK + T/2, -W_ST/2 + 0.45, H_TOT/2, T, 0.90, H_TOT, M["pared"])
-    b(U_BACK + T/2, +W_ST/2 - 0.45, H_TOT/2, T, 0.90, H_TOT, M["pared"])
-    b(U_BACK + T/2, 0.0, H_TOT/2, 0.04, W_ST - 1.80, H_TOT - 0.60, M["vidrio"])
-    b(U_BACK + T/2, 0.0, 0.15, T, W_ST, 0.30, M["pared"])
-    b(U_BACK + T/2, 0.0, H_TOT - 0.15, T, W_ST, 0.30, M["pared"])
-    # Techo superior de la torre de gradas
-    b(U_BACK/2, 0.0, H_TOT + 0.12, U_BACK + 2*T, W_ST + 2*T, 0.24, M["cielo"])
+    def bs(uc, vc, zc, su, sv, sz, mat_, slope_u=0.0):
+        """Caja cizallada a lo largo de la rampa: cortes verticales exactos en u, sin picos ni solapes."""
+        wx = x_borde + dir_x * uc
+        wy = yc + vy * vc
+        mb.box_shear_xz((wx, wy, zc), (su, sv, sz), mat_, slope_xz=dir_x * slope_u)
 
-    # Vestíbulo de cada piso + puerta de ascensor en el muro derecho
+    SLOPE_R = CONTRA / HUELLA           # pendiente exacta dz/du (0.15 / 0.28)
+
+    def wall_bitono(uc, vc, zf, su, sv, h=RH):
+        """Muro interior bitono ESPE: dado amarillo (0..1.22 m) + crema claro arriba (1.22..h)."""
+        h_d = min(Z_DADO, h)
+        b(uc, vc, zf + h_d/2, su, sv, h_d, pd_d)
+        if h > h_d + 0.01:
+            b(uc, vc, zf + (h_d + h)/2, su, sv, h - h_d, pd_a)
+
+    # ---------- MUROS ENVOLVENTES DE LA CAJA DE GRADAS EXTENDIDA (6.00 m) + ALCOBA Y ASCENSOR PROTRUYENTES (PUERTAS E-O)
+    # - Gradas extendidas al módulo completo (6.00 m, v = -3.00..+3.00, 2.87 m libres por tramo)
+    # - Alcoba exterior protruyente (+2.00 m en +v: v = +3.00..+5.00, u = -2.06..+1.21) abierta a la galería (-v), ventanal en esquina y puerta verde exterior
+    # - Ducto del ascensor protruyente (+2.00 m en +v: v = +3.00..+5.00, u = +1.21..+4.49) con puertas de acero en u = +1.21 abriendo en E–O hacia la alcoba (-u)!
+    U_ALC0, U_ALC1 = -2.06, 1.21        # alcoba exterior (3.27 m en X, 2.00 m en Y)
+    U_ASC_B0, U_ASC_B1 = 1.21, 4.49     # ducto del ascensor (3.28 m en X, 2.00 m en Y)
+    V_EXT = V_ASC_IN + 2.00             # borde exterior de alcoba y ducto (+5.00 m -> 2.00 m fuera de H_Y0 / H_Y1)
+    U_BANO_D0, U_BANO_D1 = U_BACK - 1.55, U_BACK - 0.15  # puerta cerrada de baños en el descanso intermedio (muro -W_ST/2)
+
     for f in range(N_PISOS):
         zf = f * H_PISO
-        # Piso del vestíbulo (u = 0 .. U_VEST) + franja guía oscura
-        b(U_VEST/2, 0.0, zf - 0.10, U_VEST + 0.10, W_ST, 0.20, M["piso"])
-        b(0.22, 0.0, zf + 0.002, 0.24, W_ST - 0.10, 0.004, M["piso_franja"])
-        # Losa inferior bajo el primer piso para cubrir hueco (desde U_VEST sin solapar con vestíbulo)
+        # Muro derecho de la grada (v = +W_ST/2 + T/2, separa gradas extendidas de alcoba/ascensor y exterior)
+        wall_bitono(U_BACK/2, +W_ST/2 + T/2, zf, U_BACK + T, T, H_PISO)
+        # Muro izquierdo de la grada (separa de Baños): sin solape coplanar en el vano U_BANO_D0..U_BANO_D1
+        wall_bitono((U_BANO_D0 - T/2)/2, -W_ST/2 - T/2, zf, U_BANO_D0 + T/2, T, H_PISO)
+        wall_bitono((U_BANO_D1 + U_BACK + T/2)/2, -W_ST/2 - T/2, zf, U_BACK - U_BANO_D1 + T/2, T, H_PISO)
+        # En el tramo de la puerta de baños (U_BANO_D0..U_BANO_D1) sellamos el basamento inferior (f == 0)
         if f == 0:
-            b((U_VEST + U_BACK)/2, 0.0, -0.10, U_BACK - U_VEST, W_ST, 0.20, M["piso"])
-        # Puerta metálica de ascensor en muro derecho del vestíbulo (como a la derecha de la foto)
-        if U_VEST >= 1.0:
-            u_asc = 0.58
-            b(u_asc, W_ST/2 - 0.01, zf + 1.08, 0.98, 0.04, 2.16, M["perfil_negro"])
-            b(u_asc - 0.22, W_ST/2 - 0.032, zf + 1.06, 0.42, 0.015, 2.08, M["acero_ascensor"])
-            b(u_asc + 0.22, W_ST/2 - 0.032, zf + 1.06, 0.42, 0.015, 2.08, M["acero_ascensor"])
-        # Cielo raso del vestíbulo (en el último piso) o viga de borde
-        if f == N_PISOS - 1:
-            # Baranda de seguridad en el último piso sobre el hueco de la rama derecha
-            b(U_VEST, V_DER, zf + 0.50, 0.14, W_TR, 1.00, M["antepecho_pozo"])
-            b(U_VEST, V_DER, zf + 1.02, 0.16, W_TR + 0.04, 0.045, M["perfil_negro"])
-            b(U_VEST, 0.0, zf + 0.50, 0.16, 0.20, 1.00, M["antepecho_pozo"])
+            b((U_BANO_D0 + U_BANO_D1)/2, -W_ST/2 - T/2, 0.75, U_BANO_D1 - U_BANO_D0, T, 1.50, pd_d)
 
-    # 3 tramos completos en U entre los 4 pisos (0->3, 3->6, 6->9 m)
+        # ---------- ALCOBA EXTERIOR PROTRUYENTE (u = U_ALC0..U_ALC1, v = V_ASC_IN..V_EXT) abierta a la galería (-v)
+        b((U_ALC0 + U_ALC1)/2, (V_ASC_IN + V_EXT)/2, zf - 0.05, U_ALC1 - U_ALC0, V_EXT - V_ASC_IN, 0.10, M["piso"])
+        b((U_ALC0 + U_ALC1)/2, (V_ASC_IN + V_EXT)/2, zf + RH + 0.075, U_ALC1 - U_ALC0, V_EXT - V_ASC_IN, 0.15, M["cielo"])
+        # Costado exterior en u = U_ALC0 con ventanal panorámico en esquina
+        b(U_ALC0 - T/2, (V_ASC_IN + V_EXT)/2, zf + 0.525, T, V_EXT - V_ASC_IN + T, 1.05, pd_d)
+        b(U_ALC0 - T/2, (V_ASC_IN + V_EXT)/2, zf + RH - 0.08, T, V_EXT - V_ASC_IN + T, 0.16, pd_a)
+        b(U_ALC0 - T/2, (V_ASC_IN + V_EXT)/2, zf + 1.075, 0.08, V_EXT - V_ASC_IN, 0.05, pn)
+        b(U_ALC0 - T/2, (V_ASC_IN + V_EXT)/2, zf + 2.58, 0.08, V_EXT - V_ASC_IN, 0.05, pn)
+        b(U_ALC0 - T/2, (V_ASC_IN + V_EXT)/2, zf + 1.82, 0.01, V_EXT - V_ASC_IN - 0.10, 1.48, vd)
+        # Fachada exterior de la alcoba (v = V_EXT) con puerta verde cerrada + marcos laterales
+        u_alc_c = (U_ALC0 + U_ALC1) / 2
+        b(u_alc_c, V_EXT, zf + 1.075, 1.80, 0.06, 2.15, M["puerta_verde"])
+        b(u_alc_c - 0.93, V_EXT, zf + 1.075, 0.06, 0.10, 2.15, pn)
+        b(u_alc_c + 0.93, V_EXT, zf + 1.075, 0.06, 0.10, 2.15, pn)
+        b((U_ALC0 - T/2 + U_ALC1)/2, V_EXT, zf + (2.15 + H_PISO)/2, U_ALC1 - U_ALC0 + T/2, T, H_PISO - 2.15, pd_a)
+        b((U_ALC0 + u_alc_c - 0.96)/2, V_EXT, zf + 1.075, (u_alc_c - 0.96) - U_ALC0, T, 2.15, pd_d)
+        b((u_alc_c + 0.96 + U_ALC1)/2, V_EXT, zf + 1.075, U_ALC1 - (u_alc_c + 0.96), T, 2.15, pd_d)
+
+        # ---------- DUCTO Y PUERTAS DEL ASCENSOR PROTRUYENTE EN SENTIDO E–O (u = U_ASC_B0..U_ASC_B1, v = V_ASC_IN..V_EXT)
+        # Puertas dobles de acero inoxidable en u = U_ASC_B0 mirando hacia -u (Oeste en SE, Este en NO -> acceso E–O desde la alcoba!)
+        v_in = V_ASC_IN + T                 # +3.15 m (ras interior muro de gradas)
+        v_out = V_EXT - T/2                 # +4.925 m (ras interior fachada exterior)
+        v_dc = 4.10                         # centro del vano de puertas en v
+        v_d0, v_d1 = v_dc - 0.58, v_dc + 0.58   # vano libre de 1.16 m de ancho en Y
+        wall_bitono(U_ASC_B0 + 0.12, (v_in + v_d0)/2, zf, 0.24, v_d0 - v_in, H_PISO)    # jamba lado gradas (lleva botonera)
+        wall_bitono(U_ASC_B0 + 0.12, (v_d1 + v_out)/2, zf, 0.24, v_out - v_d1, H_PISO)  # jamba lado exterior
+        b(U_ASC_B0 + 0.12, v_dc, zf + (2.18 + H_PISO)/2, 0.24, v_d1 - v_d0, H_PISO - 2.18, pd_a)  # dintel
+        # Puertas dobles de acero inoxidable + riel + umbral metálico mirando hacia -u (E–O)
+        b(U_ASC_B0 + 0.16, v_dc, zf + 2.17, 0.05, 1.16, 0.04, pn)                        # riel superior
+        b(U_ASC_B0 + 0.17, v_dc - 0.285, zf + 1.075, 0.02, 0.56, 2.15, ac)               # hoja izquierda
+        b(U_ASC_B0 + 0.17, v_dc + 0.285, zf + 1.075, 0.02, 0.56, 2.15, ac)               # hoja derecha
+        b(U_ASC_B0 + 0.156, v_dc, zf + 1.075, 0.008, 0.012, 2.15, nb)                    # junta central oscura
+        b(U_ASC_B0 + 0.10, v_dc, zf + 0.002, 0.18, 1.16, 0.004, ac)                      # umbral metálico
+        b(U_ASC_B0 + 0.10, v_dc, zf - 0.05, 0.22, 1.20, 0.10, M["piso"])
+        # Botonera vertical negro/plata + aviso rojo 'NO USAR EN INCENDIO' mirando a -u en jamba lado gradas
+        v_bot = (v_in + v_d0) / 2
+        b(U_ASC_B0 - 0.012, v_bot, zf + 1.18, 0.02, 0.13, 0.62, nb)
+        b(U_ASC_B0 - 0.024, v_bot, zf + 1.03, 0.008, 0.08, 0.22, ac)
+        b(U_ASC_B0 - 0.024, v_bot, zf + 1.38, 0.008, 0.08, 0.12, M["rojo"])
+        b(U_ASC_B0 - 0.014, v_bot, zf + 1.66, 0.01, 0.15, 0.20, M["letrero"])
+        b(U_ASC_B0 - 0.022, v_bot, zf + 1.70, 0.006, 0.09, 0.09, M["rojo"])
+        # Cerramiento sólido del ducto detrás de las puertas (u = U_ASC_B0..U_ASC_B1, v = V_ASC_IN..V_EXT)
+        b(U_ASC_B1, (V_ASC_IN + V_EXT)/2, zf + H_PISO/2, T, V_EXT - V_ASC_IN + T, H_PISO, pd_a)             # fondo exterior del ducto
+        b((U_ASC_B0 + U_ASC_B1 + T/2)/2, V_EXT, zf + H_PISO/2, U_ASC_B1 - U_ASC_B0 + T/2, T, H_PISO, pd_a)          # costado exterior del ducto
+
+    # Techo superior de la torre de gradas extendida (6.00 m), alcoba y ducto del ascensor (z = 12.0 m)
+    b(U_BACK/2, 0.0, H_TOT + 0.12, U_BACK + 2*T, W_ST + 2*T, 0.24, M["cielo"])
+    b((U_ALC0 + U_ASC_B1)/2, (V_ASC_IN + V_EXT)/2, H_TOT + 0.12, U_ASC_B1 - U_ALC0 + 2*T, V_EXT - V_ASC_IN + 2*T, 0.24, M["cielo"])
+
+    # ---------- BLOQUE DE BAÑOS JUNTO A LAS GRADAS (lado -v, ancho 3.70 m, puerta cerrada abriendo al descanso de gradas)
+    W_BANO = 3.70
+    VB0 = -W_ST/2 - W_BANO
+    VB1 = -W_ST/2 - T
+    # Basamento inferior z = 0 .. 1.50 m
+    b(U_BACK/2, (VB0 + VB1)/2, 0.75, U_BACK, W_BANO, 1.50, pd_d)
+    # 3 niveles desfasados (z = 1.50, 4.50, 7.50 m): puerta cerrada en el muro compartido con gradas (v = -W_ST/2, u = U_BANO_D0..U_BANO_D1)
+    for f in range(N_PISOS - 1):
+        zm = f * H_PISO + H_PISO / 2.0
+        b(U_BACK/2, (VB0 + VB1)/2, zm - 0.05, U_BACK, W_BANO, 0.10, M["piso"])
+        b(U_BACK/2, (VB0 + VB1)/2, zm + RH + 0.15, U_BACK, W_BANO, 0.30, M["cielo"])
+        # Muro exterior lateral (v = VB0) con ventana alta de ventilación
+        b(U_BACK/2, VB0 - T/2, zm + 0.95, U_BACK + T, T, 1.90, pd_d)
+        b(U_BACK/2, VB0 - T/2, zm + RH + 0.05, U_BACK + T, T, 0.50, pd_a)
+        b(U_BACK/2, VB0 - T/2, zm + 2.20, U_BACK - 0.80, 0.012, 0.60, vd)
+        b(U_BACK/2, VB0 - T/2, zm + 1.90, U_BACK - 0.76, 0.07, 0.04, pn)
+        b(U_BACK/2, VB0 - T/2, zm + 2.50, U_BACK - 0.76, 0.07, 0.04, pn)
+        # Muro posterior sólido en u = U_BACK (colinda con Auditorio D ampliado / Centro de Apoyo C)
+        wall_bitono(U_BACK, (VB0 + VB1)/2, zm, T, W_BANO + T, H_PISO)
+        # Puerta cerrada verde hacia el descanso intermedio de gradas (en v = -W_ST/2 - T/2, u = U_BANO_D0..U_BANO_D1)
+        u_bd = (U_BANO_D0 + U_BANO_D1) / 2
+        w_bd = U_BANO_D1 - U_BANO_D0
+        b(u_bd, -W_ST/2 - T/2, zm + (2.15 + H_PISO)/2, w_bd, T, H_PISO - 2.15, pd_a)
+        b(u_bd, -W_ST/2 - T/2, zm + 1.075, w_bd - 0.08, 0.06, 2.15, M["puerta_verde"])
+        b(U_BANO_D0 + 0.025, -W_ST/2 - T/2, zm + 1.075, 0.05, 0.10, 2.15, pn)
+        b(U_BANO_D1 - 0.025, -W_ST/2 - T/2, zm + 1.075, 0.05, 0.10, 2.15, pn)
+        b(u_bd + 0.25, -W_ST/2 + 0.02, zm + 1.02, 0.09, 0.03, 0.025, ac)       # manija mirando al descanso
+        b(u_bd, -W_ST/2 + 0.015, zm + 2.34, 0.36, 0.012, 0.14, M["letrero"])   # placa baños sobre puerta
+        b(u_bd, -W_ST/2 + 0.022, zm + 2.34, 0.10, 0.006, 0.10, M["verde_espe"])
+    # Sello superior sobre la última puerta (z = 10.50 .. 12.0 m) en el muro de gradas
+    b((U_BANO_D0 + U_BANO_D1)/2, -W_ST/2 - T/2, (10.50 + H_TOT)/2, U_BANO_D1 - U_BANO_D0, T, H_TOT - 10.50, pd_a)
+    # Techo del bloque de baños en z = 10.50 m
+    b(U_BACK/2, (VB0 + VB1)/2, (N_PISOS - 1) * H_PISO + H_PISO/2 + 0.12, U_BACK + T, W_BANO + T, 0.24, M["cielo"])
+
+    # ---------- VESTÍBULO DE CADA PISO (u = 0 .. U_VEST, sin solape coplanar con Planta4_Piso en u=0)
+    for f in range(N_PISOS):
+        zf = f * H_PISO
+        b(U_VEST/2, 0.0, zf - 0.10, U_VEST, W_ST, 0.20, M["piso"])
+        b(0.24, 0.0, zf + 0.002, 0.24, W_ST - 0.10, 0.004, M["piso_franja"])
+        if f == 0:
+            # Losa inferior bajo el primer piso sin solapar con vestíbulo
+            b((U_VEST + U_BACK)/2, 0.0, -0.10, U_BACK - U_VEST, W_ST, 0.20, M["piso"])
+            b(U_BACK + T/2, 0.0, 0.75, T, W_ST, 1.50, pd_a)
+        if f == N_PISOS - 1:
+            # Baranda de seguridad en el último piso (Planta 4) con remate negro y pasamanos inoxidable
+            b(U_VEST, V_DER, zf + 0.48, 0.20, W_TR, 0.96, pd_d)
+            b(U_VEST, V_DER, zf + 0.985, 0.24, W_TR + 0.04, 0.055, nb)
+            b(U_VEST, 0.0, zf + 0.48, 0.24, 2*V_PAR, 0.96, pd_d)
+            b(U_VEST, 0.0, zf + 0.985, 0.28, 2*V_PAR + 0.04, 0.055, nb)
+            # Doble tubo inoxidable horizontal en la baranda superior
+            for zh in (0.68, 0.90):
+                b(U_VEST - 0.15, V_DER/2, zf + zh, 0.032, W_TR + 2*V_PAR, 0.032, ac)
+
+    # ---------- HELPER: ESCALÓN BITONO + BARREDERA VERDE ESCALONADA (fotos 2, 5, 8, 9, 10)
+    W_BORDE = 0.28                      # franja gris-verde a ambos lados del escalón (más ancho para tramos de 2.07 m)
+    W_CENTRO = W_TR - 2 * W_BORDE       # centro baldosa clara (1.51 m)
+
+    def escalon(uk, v_c, zk_top, nariz_sign, v_muro_ext):
+        # Centro claro + 2 franjas laterales gris-verde
+        b(uk, v_c, zk_top - CONTRA/2, HUELLA + 0.01, W_CENTRO, CONTRA, M["piso"])
+        for s_b in (-1, 1):
+            b(uk, v_c + s_b * (W_CENTRO/2 + W_BORDE/2), zk_top - CONTRA/2, HUELLA + 0.01, W_BORDE, CONTRA, M["piso_franja"])
+        # Perfil antideslizante negro en el borde frontal del escalón
+        b(uk + nariz_sign * (HUELLA/2 - 0.018), v_c, zk_top + 0.003, 0.036, W_TR - 0.01, 0.008, nb)
+        # Barredera verde oscura escalonada contra el muro exterior (foto 2 y 10)
+        b(uk, v_muro_ext, zk_top + 0.05, HUELLA + 0.02, 0.022, 0.10, M["zocalo_verde"])
+
+    # ---------- 3 TRAMOS COMPLETOS EN U ENTRE LOS 4 PISOS (0->3, 3->6, 6->9 m)
     for f in range(N_PISOS - 1):
         zf = f * H_PISO
         zmid = zf + H_PISO / 2.0
+
         # --- Tramo 1 (derecha, sube de zf a zmid desde U_VEST hasta U_MID) ---
         for k in range(N_P):
             uk = U_VEST + (k + 0.5) * HUELLA
             zk_top = zf + (k + 1) * CONTRA
-            b(uk, V_DER, zk_top - CONTRA/2, HUELLA + 0.01, W_TR, CONTRA, M["piso"])
-            # perfil antideslizante oscuro en el borde del escalón
-            b(uk - HUELLA/2 + 0.02, V_DER, zk_top + 0.002, 0.035, W_TR - 0.02, 0.005, M["plastico_negro"])
-        # Losa inclinada (rampa) debajo del tramo 1
-        b((U_VEST + U_MID)/2, V_DER, (zf + zmid)/2 - 0.14, L_R, W_TR, 0.18, M["pared_blanca"], tilt_u=+ANG_R)
-        # Murete divisor beige + pasamanos negro en rampa 1 (exacto como en la foto)
-        b((U_VEST + U_MID)/2, 0.0, (zf + zmid)/2 + 0.42, L_R + 0.12, 2*V_PAR, 0.90, M["pared"], tilt_u=+ANG_R)
-        b((U_VEST + U_MID)/2, 0.0, (zf + zmid)/2 + 0.89, L_R + 0.18, 2*V_PAR + 0.04, 0.05, M["perfil_negro"], tilt_u=+ANG_R)
-        # Poste metálico vertical al pie de la baranda (como en la foto)
-        b(U_VEST - 0.02, 0.0, zf + 0.48, 0.05, 0.05, 0.96, M["aluminio"])
-        # Pasamanos lateral en el muro derecho
-        b((U_VEST + U_MID)/2, W_ST/2 - 0.06, (zf + zmid)/2 + 0.92, L_R, 0.04, 0.04, M["perfil_negro"], tilt_u=+ANG_R)
+            escalon(uk, V_DER, zk_top, -1, W_ST/2 - 0.012)
+        # Losa inclinada blanca debajo del tramo 1 (extremos verticales limpios, cubre esquinas inferiores de peldaños)
+        bs((U_VEST + U_MID)/2, V_DER, (zf + zmid)/2 - 0.16, U_MID - U_VEST, W_TR, 0.24, M["pared_blanca"], slope_u=+SLOPE_R)
+        # Nariz vertical del murete divisor central (u = U_VEST - 0.14 .. U_VEST) + remate negro horizontal
+        b(U_VEST - 0.07, 0.0, zf + 0.47, 0.14, 2*V_PAR, 0.94, pd_d)
+        b(U_VEST - 0.07, 0.0, zf + 0.97, 0.16, 2*V_PAR + 0.04, 0.06, nb)
+        # Murete divisor central lado derecho (v = 0..+V_PAR) + remate negro brillante sin cruzar al tramo izquierdo
+        bs((U_VEST + U_MID)/2, +V_PAR/2, (zf + zmid)/2 + 0.46, U_MID - U_VEST, V_PAR - 0.002, 0.96, pd_d, slope_u=+SLOPE_R)
+        bs((U_VEST + U_MID)/2, (V_PAR + 0.02)/2, (zf + zmid)/2 + 0.97, U_MID - U_VEST, V_PAR + 0.02, 0.06, nb, slope_u=+SLOPE_R)
+        # Doble pasamanos tubular de acero inoxidable envolvente en la nariz del murete (foto 2 y 9!)
+        for zh in (0.64, 0.88):
+            bs((U_VEST + U_MID)/2, +V_PAR + 0.055, (zf + zmid)/2 + zh, U_MID - U_VEST, 0.032, 0.032, ac, slope_u=+SLOPE_R)
+            b(U_VEST - 0.095, +V_PAR + 0.055, zf + zh, 0.19, 0.032, 0.032, ac)          # retorno lateral hacia la nariz
+            b(U_VEST - 0.095, -V_PAR - 0.055, zf + zh, 0.19, 0.032, 0.032, ac)
+            b(U_VEST - 0.19, 0.0, zf + zh, 0.032, 2*V_PAR + 0.14, 0.032, ac)            # barra frontal en U
+        # Dos platinas verticales de acero inoxidable en la nariz del murete (foto 2 y 9!)
+        for sv_p in (-0.075, 0.075):
+            b(U_VEST - 0.148, sv_p, zf + 0.47, 0.020, 0.045, 0.94, ac)
+        # Pasamanos tubular de acero inoxidable en el muro derecho
+        bs((U_VEST + U_MID)/2, W_ST/2 - 0.075, (zf + zmid)/2 + 0.92, U_MID - U_VEST, 0.036, 0.036, ac, slope_u=+SLOPE_R)
+        for frac in (0.18, 0.50, 0.82):
+            b(U_VEST + frac*(U_MID - U_VEST), W_ST/2 - 0.035, zf + frac*(H_PISO/2) + 0.90, 0.025, 0.07, 0.025, ac)
 
-        # --- Descanso intermedio (u = U_MID .. U_BACK, z = zmid) ---
+        # --- Descanso intermedio (u = U_MID .. U_BACK, z = zmid) + Mampara acristalada (fotos 2, 5, 6 y 8) ---
         b((U_MID + U_BACK)/2, 0.0, zmid - 0.10, U_BACK - U_MID, W_ST, 0.20, M["piso"])
+        b(U_BACK - 0.18, 0.0, zmid + 0.002, 0.22, W_ST - 0.10, 0.004, M["piso_franja"])
+        # Remate vertical del murete divisor en el giro del descanso intermedio (u = U_MID .. U_MID + 0.14)
+        b(U_MID + 0.07, 0.0, zmid + 0.47, 0.14, 2*V_PAR, 0.94, pd_d)
+        b(U_MID + 0.07, 0.0, zmid + 0.97, 0.16, 2*V_PAR + 0.04, 0.06, nb)
+        # Mampara completa de vidrio templado con puertas dobles y tiradores verticales de acero (foto 6!)
+        b(U_BACK, -W_ST/2 + 0.04, zmid + RH/2, 0.08, 0.08, RH, pn)
+        b(U_BACK, +W_ST/2 - 0.04, zmid + RH/2, 0.08, 0.08, RH, pn)
+        b(U_BACK, 0.0, zmid + 0.025, 0.06, W_ST, 0.05, ac)                    # riel aluminio piso
+        b(U_BACK, 0.0, zmid + RH - 0.04, 0.08, W_ST, 0.08, pn)                # dintel superior negro
+        b(U_BACK, 0.0, zmid + RH/2, 0.012, W_ST - 0.16, RH - 0.12, vd)        # paño completo de vidrio
+        for sv_h in (-0.12, +0.12):                                           # tiradores verticales de puerta doble
+            b(U_BACK - 0.05, sv_h + 0.45, zmid + 1.05, 0.024, 0.024, 0.56, ac)
+        # Luz de emergencia blanca sobre la mampara (fotos 5 y 6)
+        b(U_BACK - 0.08, 0.0, zmid + RH - 0.12, 0.08, 0.26, 0.11, M["pared_blanca"])
+        # (Detrás de u = U_BACK abre directamente al vestíbulo y pasillo de Bloque D / Bloque C en z = zmid!)
+
+        # Cierre superior sobre el último descanso intermedio (zmid+RH .. H_TOT) para evitar luz de cielo por arriba
+        if f == N_PISOS - 2:
+            z_top_l = zmid + RH + 0.20
+            if H_TOT > z_top_l:
+                b(U_BACK, 0.0, (z_top_l + H_TOT)/2, T, W_ST, H_TOT - z_top_l, pd_a)
 
         # --- Tramo 2 (izquierda, regresa subiendo de zmid a zf+H_PISO desde U_MID hacia U_VEST) ---
         for k in range(N_P):
             uk = U_MID - (k + 0.5) * HUELLA
             zk_top = zmid + (k + 1) * CONTRA
-            b(uk, V_IZQ, zk_top - CONTRA/2, HUELLA + 0.01, W_TR, CONTRA, M["piso"])
-            b(uk + HUELLA/2 - 0.02, V_IZQ, zk_top + 0.002, 0.035, W_TR - 0.02, 0.005, M["plastico_negro"])
-        # Losa inclinada blanca debajo del tramo 2 (visible a la izquierda en la foto!)
-        b((U_VEST + U_MID)/2, V_IZQ, (zmid + zf + H_PISO)/2 - 0.14, L_R, W_TR, 0.18, M["pared_blanca"], tilt_u=-ANG_R)
-        # Murete divisor + pasamanos negro en rampa 2
-        b((U_VEST + U_MID)/2, 0.0, (zmid + zf + H_PISO)/2 + 0.42, L_R + 0.12, 2*V_PAR, 0.90, M["pared"], tilt_u=-ANG_R)
-        b((U_VEST + U_MID)/2, 0.0, (zmid + zf + H_PISO)/2 + 0.89, L_R + 0.18, 2*V_PAR + 0.04, 0.05, M["perfil_negro"], tilt_u=-ANG_R)
-        # Pasamanos lateral en el muro izquierdo
-        b((U_VEST + U_MID)/2, -W_ST/2 + 0.06, (zmid + zf + H_PISO)/2 + 0.92, L_R, 0.04, 0.04, M["perfil_negro"], tilt_u=-ANG_R)
+            escalon(uk, V_IZQ, zk_top, +1, -W_ST/2 + 0.012)
+        # Losa inclinada blanca debajo del tramo 2 (visible al frente izquierda en fotos 1, 2 y 9!)
+        bs((U_VEST + U_MID)/2, V_IZQ, (zmid + zf + H_PISO)/2 - 0.16, U_MID - U_VEST, W_TR, 0.24, M["pared_blanca"], slope_u=-SLOPE_R)
+        # Murete divisor lado izquierdo (v = -V_PAR..0) + remate negro + pasamanos inoxidable en rampa 2
+        bs((U_VEST + U_MID)/2, -V_PAR/2, (zmid + zf + H_PISO)/2 + 0.46, U_MID - U_VEST, V_PAR - 0.002, 0.96, pd_d, slope_u=-SLOPE_R)
+        bs((U_VEST + U_MID)/2, -(V_PAR + 0.02)/2, (zmid + zf + H_PISO)/2 + 0.97, U_MID - U_VEST, V_PAR + 0.02, 0.06, nb, slope_u=-SLOPE_R)
+        for zh in (0.64, 0.88):
+            bs((U_VEST + U_MID)/2, -V_PAR - 0.055, (zmid + zf + H_PISO)/2 + zh, U_MID - U_VEST, 0.032, 0.032, ac, slope_u=-SLOPE_R)
+        # Pasamanos tubular de acero inoxidable en el muro izquierdo
+        bs((U_VEST + U_MID)/2, -W_ST/2 + 0.075, (zmid + zf + H_PISO)/2 + 0.92, U_MID - U_VEST, 0.036, 0.036, ac, slope_u=-SLOPE_R)
+        for frac in (0.18, 0.50, 0.82):
+            b(U_MID - frac*(U_MID - U_VEST), -W_ST/2 + 0.035, zmid + frac*(H_PISO/2) + 0.90, 0.025, 0.07, 0.025, ac)
+        # Señalética ESPE 'BAJE / SUBA POR LA DERECHA' a altura visual sobre el pasamanos izquierdo (fotos 5, 8 y 10)
+        b(U_VEST + 0.85, -W_ST/2 + 0.015, zf + H_PISO + 1.05, 0.34, 0.012, 0.42, M["letrero"])
+        b(U_VEST + 0.85, -W_ST/2 + 0.023, zf + H_PISO + 1.21, 0.30, 0.005, 0.07, M["verde_espe"])
+        # Señal verde 'VIA DE EVACUACION' alta en la pared del murete mirando a quien baja (fotos 5 y 8)
+        if f < N_PISOS - 2:
+            b(U_VEST + 1.05, -V_PAR - 0.012, zf + H_PISO + 1.38, 0.22, 0.012, 0.34, M["verde_senal"])
+            b(U_VEST + 1.05, -V_PAR - 0.020, zf + H_PISO + 1.42, 0.12, 0.005, 0.14, M["letrero"])
 
 shell("Gradas_NO", lambda mb: caja_gradas(mb, H_X0, (NW_Y0 + NW_Y1)/2, -1), C_GRADAS)
 shell("Gradas_SE", lambda mb: caja_gradas(mb, H_X1, (SE_Y0 + SE_Y1)/2, +1), C_GRADAS)
-print(f"Edificio: {N_PISOS} pisos idénticos (H_PISO={H_PISO:.2f} m, altura total {N_PISOS*H_PISO:.2f} m) + 2 cajas de gradas en U")
+print(f"Edificio: {N_PISOS} pisos (Planta 4 en z={Z_PLANTA4:.1f} m) + 2 cajas de gradas en U (20 escalones/nivel) y alcobas de ascensor")
+
+
+# ================================================================== BLOQUES ADYACENTES DEL PLANO GENERAL (Opción A Quest VR)
+# - Bloque H (Norte de Planta 4, espejo 180° de G-400, 4 niveles en z = 0, 3, 6, 9 m, sin mobiliario interior)
+# - Bloque D (Este tras Gradas_SE, 3 pisos desfasados z = 1.5, 4.5, 7.5 m + basamento 0..1.5 m, Auditorio D + aulas + oficinas)
+# - Bloque C (Oeste tras Gradas_NO, 3 pisos desfasados z = 1.5, 4.5, 7.5 m + basamento 0..1.5 m, Centro/Unidad Apoyo + aulas)
+# - Sin gradas metálicas de emergencia exteriores todavía (se dejan puertas de salida de emergencia cerradas al fondo)
+C_EXT = coll("BLOQUES_H_C_D", C_PISO)
+
+def _ventana_ext_h(mb, x0, x1, y, pd_=None, pn_=None, vd_=None):
+    if x1 - x0 < 0.35:
+        return
+    pd_ = pd_ or M["pared"]; pn_ = pn_ or M["perfil_negro"]; vd_ = vd_ or M["vidrio"]
+    mb.box(((x0+x1)/2, y, 0.475), (x1-x0, T, 0.95), pd_)
+    mb.box(((x0+x1)/2, y, RH - 0.10), (x1-x0, T, 0.20), pd_)
+    mb.box(((x0+x1)/2, y, 0.975), (x1-x0, 0.08, 0.05), pn_)
+    mb.box(((x0+x1)/2, y, 2.475), (x1-x0, 0.08, 0.05), pn_)
+    n_m = max(1, round((x1 - x0) / 1.8))
+    for k in range(n_m + 1):
+        xm = x0 + k * (x1 - x0) / n_m
+        mb.box((xm, y, 1.725), (0.045, 0.08, 1.50), pn_)
+    mb.box(((x0+x1)/2, y, 1.725), (x1-x0 - 0.05, 0.010, 1.45), vd_)
+
+def _ventana_ext_v(mb, y0, y1, x, pd_=None, pn_=None, vd_=None):
+    if y1 - y0 < 0.35:
+        return
+    pd_ = pd_ or M["pared"]; pn_ = pn_ or M["perfil_negro"]; vd_ = vd_ or M["vidrio"]
+    mb.box((x, (y0+y1)/2, 0.475), (T, y1-y0, 0.95), pd_)
+    mb.box((x, (y0+y1)/2, RH - 0.10), (T, y1-y0, 0.20), pd_)
+    mb.box((x, (y0+y1)/2, 0.975), (0.08, y1-y0, 0.05), pn_)
+    mb.box((x, (y0+y1)/2, 2.475), (0.08, y1-y0, 0.05), pn_)
+    n_m = max(1, round((y1 - y0) / 1.8))
+    for k in range(n_m + 1):
+        ym = y0 + k * (y1 - y0) / n_m
+        mb.box((x, ym, 1.725), (0.08, 0.045, 1.50), pn_)
+    mb.box((x, (y0+y1)/2, 1.725), (0.010, y1-y0 - 0.05, 1.45), vd_)
+
+def _puerta_cerrada_v(mb, x, yc, w=0.95, h=2.15, mat_hoja=None):
+    mat_hoja = mat_hoja or M["puerta_verde"]
+    mb.box((x, yc, h/2), (0.055, w, h), mat_hoja)
+    mb.box((x, yc - w/2 - 0.025, h/2), (0.10, 0.05, h), M["perfil_negro"])
+    mb.box((x, yc + w/2 + 0.025, h/2), (0.10, 0.05, h), M["perfil_negro"])
+    mb.box((x, yc, h + 0.025), (0.10, w + 0.10, 0.05), M["perfil_negro"])
+    mb.box((x, yc, (h + 0.05 + RH)/2), (T, w + 0.10, RH - h - 0.05), M["pared"])
+
+def _puerta_cerrada_h(mb, xc, y, w=0.95, h=2.15, mat_hoja=None):
+    mat_hoja = mat_hoja or M["puerta_verde"]
+    mb.box((xc, y, h/2), (w, 0.055, h), mat_hoja)
+    mb.box((xc - w/2 - 0.025, y, h/2), (0.05, 0.10, h), M["perfil_negro"])
+    mb.box((xc + w/2 + 0.025, y, h/2), (0.05, 0.10, h), M["perfil_negro"])
+    mb.box((xc, y, h + 0.025), (w + 0.10, 0.10, 0.05), M["perfil_negro"])
+    mb.box((xc, y, (h + 0.05 + RH)/2), (w + 0.10, T, RH - h - 0.05), M["pared"])
+
+def _muro_con_puerta_v(mb, x, y0, y1, yc, w=0.95):
+    if yc - w/2 - 0.05 > y0:
+        a, b_ = y0, yc - w/2 - 0.05
+        mb.box((x, (a+b_)/2, RH/2), (T, b_-a, RH), M["pared"])
+    if y1 > yc + w/2 + 0.05:
+        a, b_ = yc + w/2 + 0.05, y1
+        mb.box((x, (a+b_)/2, RH/2), (T, b_-a, RH), M["pared"])
+    _puerta_cerrada_v(mb, x, yc, w=w)
+
+def _muro_con_puerta_h(mb, x0, x1, y, xc, w=0.95):
+    if xc - w/2 - 0.05 > x0:
+        a, b_ = x0, xc - w/2 - 0.05
+        mb.box(((a+b_)/2, y, RH/2), (b_-a, T, RH), M["pared"])
+    if x1 > xc + w/2 + 0.05:
+        a, b_ = xc + w/2 + 0.05, x1
+        mb.box(((a+b_)/2, y, RH/2), (b_-a, T, RH), M["pared"])
+    _puerta_cerrada_h(mb, xc, y, w=w)
+
+def _flecha_piso(mb, x, y, rumbo_deg):
+    """Flecha verde plana en el piso (16 tris) para rutas de evacuación en Bloques C y D."""
+    rot = math.radians(-rumbo_deg)
+    mb.box((x, y, 0.0025), (0.14, 0.42, 0.004), M["verde_senal"], rot_z=rot)
+    # Punta triangular sencilla (dos cajas en V)
+    rad = math.radians(90 - rumbo_deg)
+    fx, fy = math.cos(rad), math.sin(rad)
+    mb.box((x + fx*0.18, y + fy*0.18, 0.0028), (0.28, 0.14, 0.004), M["verde_senal"], rot_z=rot + math.radians(45))
+
+# ---------- 1) BLOQUE H (H-400, espejo 180° de G-400 al Norte de Planta 4: Y = 41.81 .. 59.62 m)
+# Espejo exacto alrededor del centro del hall (HALL_CX = 18.89, HALL_CY = 29.81):
+#   x' = 2*HALL_CX - x = 37.78 - x,   y' = 2*HALL_CY - y = 59.62 - y
+def _mx(x): return 2.0 * HALL_CX - x
+def _my(y): return 2.0 * HALL_CY - y
+
+def bloque_h_nivel(mb):
+    pd, sl = M["pared"], 0.30
+    # Dos rectángulos de la huella en T de H-400 (espejo exacto de G-400)
+    hx_w0, hx_w1 = _mx(X(1042.5)), _mx(X(330.5))   # 12.38 .. 30.89 m (parte frontal junto a H-400)
+    hy_f0, hy_f1 = H_Y1, _my(Y(361.5))             # 41.81 .. 47.79 m
+    hx_b0, hx_b1 = _mx(X(1050.5)), _mx(X(65.5))    # 12.17 .. 37.78 m (cuerpo principal de 4 aulas + pasillo)
+    hy_b0, hy_b1 = _my(Y(361.5)), _my(Y(816.5))    # 47.79 .. 59.62 m
+
+    # Pisos y cielos rasos (sin solapar con el hall en Y = H_Y1)
+    mb.box(((hx_w0+hx_w1)/2, (hy_f0+hy_f1)/2, -0.05), (hx_w1-hx_w0, hy_f1-hy_f0, 0.10), M["piso"])
+    mb.box(((hx_b0+hx_b1)/2, (hy_b0+hy_b1)/2, -0.05), (hx_b1-hx_b0, hy_b1-hy_b0, 0.10), M["piso"])
+    mb.box(((hx_w0+hx_w1)/2, (hy_f0+hy_f1)/2, RH + sl/2), (hx_w1-hx_w0, hy_f1-hy_f0, sl), M["cielo"])
+    mb.box(((hx_b0+hx_b1)/2, (hy_b0+hy_b1)/2, RH + sl/2), (hx_b1-hx_b0, hy_b1-hy_b0, sl), M["cielo"])
+
+    # Fajas de losa perimetral exterior (z = RH .. RH+0.30)
+    for (xa, ya, xb, yb) in ((hx_w0, hy_f0, hx_w1, hy_f1), (hx_b0, hy_b0, hx_b1, hy_b1)):
+        mb.box(((xa+xb)/2, yb, RH + sl/2), (xb-xa+T, T, sl), pd)
+        mb.box((xa, (ya+yb)/2, RH + sl/2), (T, yb-ya, sl), pd)
+        mb.box((xb, (ya+yb)/2, RH + sl/2), (T, yb-ya, sl), pd)
+    mb.box(((hx_w1+hx_b1)/2, hy_b0, RH + sl/2), (hx_b1-hx_w1+T, T, sl), pd)
+
+    # Muros exteriores con ventanales panorámicos
+    _ventana_ext_h(mb, hx_b0 + 0.4, hx_b1 - 0.4, hy_b1)                      # fachada norte (4 aulas H)
+    mb.box((hx_b0 + 0.2, hy_b1, RH/2), (0.4, T, RH), pd)
+    mb.box((hx_b1 - 0.2, hy_b1, RH/2), (0.4, T, RH), pd)
+    _ventana_ext_v(mb, hy_f0 + 0.4, hy_f1 - 0.4, hx_w0)                      # costado oeste frontal
+    _ventana_ext_v(mb, hy_f0 + 0.4, hy_f1 - 0.4, hx_w1)                      # costado este frontal
+    _ventana_ext_v(mb, hy_b0 + 0.4, hy_b1 - 0.4, hx_b0)                      # costado oeste trasero
+    _ventana_ext_v(mb, hy_b0 + 0.4, hy_b1 - 0.4, hx_b1)                      # costado este trasero
+    mb.box(((hx_w1+hx_b1)/2, hy_b0, RH/2), (hx_b1-hx_w1, T, RH), pd)         # cierre sur ala este (Oficina/Bodegas H)
+
+    # Divisiones interiores clave (pasillo más amplio de 5.0 m + 6 aulas espejo reducidas con puertas cerradas)
+    hy_pas_n = _my(Y(511.5)) + 1.10  # pasillo Bloque H ampliado (+1.10 m), aulas norte reducidas
+    hx_sal0, hx_sal1 = _mx(X(747.5)) - 0.45, _mx(X(625.5)) + 0.45   # pasillo acceso H-400 más amplio (~4.0 m)
+    mb.box((hx_sal0, (hy_f0 + hy_f1)/2, RH/2), (T, hy_f1 - hy_f0, RH), pd)
+    mb.box((hx_sal1, (hy_f0 + hy_f1)/2, RH/2), (T, hy_f1 - hy_f0, RH), pd)
+    _muro_con_puerta_h(mb, hx_w0, hx_sal0, hy_f1, hx_sal0 - 1.15)
+    _muro_con_puerta_h(mb, hx_sal1, hx_w1, hy_f1, hx_sal1 + 1.15)
+    # 4 aulas norte de Bloque H
+    xs_h4 = [hx_b0, _mx(X(805.5)), _mx(X(570.5)), _mx(X(320.5)), hx_b1]
+    for xi in xs_h4[1:-1]:
+        mb.box((xi, (hy_pas_n + hy_b1)/2, RH/2), (T, hy_b1 - hy_pas_n, RH), pd)
+    for k in range(4):
+        xa, xb = xs_h4[k], xs_h4[k+1]
+        _muro_con_puerta_h(mb, xa, xb, hy_pas_n, (xa+xb)/2)
+    # Columnas perimetrales
+    for cx in xs_h4:
+        mb.box((cx, hy_b1, RH/2), (0.36, 0.36, RH), pd)
+        mb.box((cx, hy_pas_n, RH/2), (0.32, 0.32, RH), pd)
+
+ob_h_base = shell("Bloque_H_P1", bloque_h_nivel, C_EXT)
+for f in range(1, N_PISOS):
+    nh = bpy.data.objects.new(f"Bloque_H_P{f+1}", ob_h_base.data)
+    nh.location.z = f * H_PISO
+    C_EXT.objects.link(nh)
+# Techo superior final de Bloque H en z = 12.0 m
+def _techo_h(mb):
+    hx_w0, hx_w1 = _mx(X(1042.5)), _mx(X(330.5))
+    hy_f0, hy_f1 = H_Y1, _my(Y(361.5))
+    hx_b0, hx_b1 = _mx(X(1050.5)), _mx(X(65.5))
+    hy_b0, hy_b1 = _my(Y(361.5)), _my(Y(816.5))
+    mb.box(((hx_w0+hx_w1)/2, (hy_f0+hy_f1)/2, N_PISOS*H_PISO + 0.10), (hx_w1-hx_w0+T, hy_f1-hy_f0+T, 0.20), M["cielo"])
+    mb.box(((hx_b0+hx_b1)/2, (hy_b0+hy_b1)/2, N_PISOS*H_PISO + 0.10), (hx_b1-hx_b0+T, hy_b1-hy_b0+T, 0.20), M["cielo"])
+shell("Bloque_H_Techo", _techo_h, C_EXT)
+
+
+# ---------- 2) BLOQUE D (Este tras Gradas_SE, pisos desfasados z = 1.50, 4.50, 7.50 m)
+# X = 36.79 .. 52.79 m (16.00 m: fila oeste 5.20 m + pasillo amplio 5.20 m + fila este 5.60 m)
+# Y = -5.59 .. 31.81 m (37.40 m: Auditorio D al Norte + vestíbulo Gradas_SE/Baños + 4 tramos de aulas/oficinas al Sur)
+XD0 = H_X1 + 5.90                 # 36.79 m (coincide exacto con U_BACK de Gradas_SE)
+XD_CW0, XD_CW1 = XD0 + 5.20, XD0 + 10.40  # pasillo central amplio de 5.20 m (41.99 .. 47.19 m)
+XD1 = XD0 + 16.00                 # 52.79 m
+YD_N_AUD = SE_Y1 + 8.00           # 31.81 m (borde norte de Auditorio D)
+YD_VEST1 = SE_Y1                  # 23.81 m (Auditorio D ampliado hasta el borde norte de Gradas_SE: 8.00 x 16.00 m!)
+YD_VEST0 = SE_Y0                  # 19.41 m (borde sur de Gradas_SE -> pasillo transversal abierto de 4.40 m!)
+YD_S = YD_VEST0 - 25.00           # -5.59 m (4 módulos de 6.25 m hacia el Sur)
+
+def bloque_d_nivel(mb):
+    pd, pd_a, pd_d, pn, vd, sl = M["pared"], M["pared_alta"], M["pared_dado"], M["perfil_negro"], M["vidrio"], 0.30
+    # Losa de piso y cielo raso completo del nivel
+    mb.box(((XD0+XD1)/2, (YD_S+YD_N_AUD)/2, -0.05), (XD1-XD0, YD_N_AUD-YD_S, 0.10), M["piso"])
+    mb.box(((XD0+XD1)/2, (YD_S+YD_N_AUD)/2, RH + sl/2), (XD1-XD0, YD_N_AUD-YD_S, sl), M["cielo"])
+    # Franjas oscuras del pasillo y vestíbulo (continuidad visual con el resto del campus)
+    mb.box((XD_CW0 + 0.24, (YD_S + YD_VEST1)/2, 0.002), (0.20, YD_VEST1 - YD_S - 0.6, 0.004), M["piso_franja"])
+    mb.box((XD_CW1 - 0.24, (YD_S + YD_VEST1)/2, 0.002), (0.20, YD_VEST1 - YD_S - 0.6, 0.004), M["piso_franja"])
+    # Faja de losa perimetral (z = RH .. RH+0.30)
+    mb.box(((XD0+XD1)/2, YD_S, RH + sl/2), (XD1-XD0+T, T, sl), pd)
+    mb.box(((XD0+XD1)/2, YD_N_AUD, RH + sl/2), (XD1-XD0+T, T, sl), pd)
+    mb.box((XD1, (YD_S+YD_N_AUD)/2, RH + sl/2), (T, YD_N_AUD-YD_S, sl), pd)
+    mb.box((XD0, (YD_S+YD_N_AUD)/2, RH + sl/2), (T, YD_N_AUD-YD_S, sl), pd)
+
+    # Fachada Este (exterior, YD_S .. YD_N_AUD): aulas al Sur, ventanal panorámico N–S en el pasillo abierto (YD_VEST0..YD_VEST1) y Auditorio D al Norte
+    bay_ys = [YD_S + k * 6.25 for k in range(5)]     # -5.59, 0.66, 6.91, 13.16, 19.41
+    for k in range(4):
+        _ventana_ext_v(mb, bay_ys[k] + 0.45, bay_ys[k+1] - 0.45, XD1)
+        mb.box((XD1, bay_ys[k], RH/2), (0.38, 0.38, RH), pd)
+    # Gran ventanal panorámico N–S al fondo del nuevo pasillo abierto (donde estaba el cuarto con X)
+    _ventana_ext_v(mb, YD_VEST0 + 0.30, YD_VEST1 - 0.30, XD1)
+    _ventana_ext_v(mb, YD_VEST1 + 0.45, YD_N_AUD - 0.45, XD1)
+    mb.box((XD1, YD_VEST0, RH/2), (0.38, 0.38, RH), pd)
+    mb.box((XD1, YD_VEST1, RH/2), (0.38, 0.38, RH), pd)
+    mb.box((XD1, YD_N_AUD, RH/2), (0.38, 0.38, RH), pd)
+
+    # Fachada Oeste (XD0): abierta frente a Gradas_SE (YD_VEST0..YD_VEST1 = 6.00 m); 4 módulos exteriores completos al Sur y Auditorio D al Norte
+    for k in range(4):
+        _ventana_ext_v(mb, bay_ys[k] + 0.45, bay_ys[k+1] - 0.45, XD0)
+        mb.box((XD0, bay_ys[k], RH/2), (0.38, 0.38, RH), pd)
+    _ventana_ext_v(mb, YD_VEST1 + 0.45, YD_N_AUD - 0.45, XD0)
+    mb.box((XD0, YD_N_AUD, RH/2), (0.38, 0.38, RH), pd)
+
+    # Fachada Norte (Auditorio D) con ventanas altas
+    _ventana_ext_h(mb, XD0 + 0.5, XD1 - 0.5, YD_N_AUD)
+
+    # Fachada Sur (extremo del pasillo: puerta doble cerrada de emergencia, sin gradas exteriores todavía)
+    _ventana_ext_h(mb, XD0 + 0.45, XD_CW0 - 0.45, YD_S)
+    _ventana_ext_h(mb, XD_CW1 + 0.45, XD1 - 0.45, YD_S)
+    # Puerta doble cerrada de salida de emergencia en el fondo del pasillo amplio
+    _muro_con_puerta_h(mb, XD_CW0, XD_CW1, YD_S, (XD_CW0 + XD_CW1)/2, w=2.20)
+
+    # Auditorio D ampliado hasta YD_VEST1 (línea negra): muro divisorio con puerta doble cerrada desde el pasillo/vestíbulo
+    mb.box(((XD0 + XD_CW0)/2, YD_VEST1, RH/2), (XD_CW0 - XD0, T, RH), pd)
+    _muro_con_puerta_h(mb, XD_CW0, XD1, YD_VEST1, (XD_CW0 + XD_CW1)/2, w=2.00)
+    # Cuarto marcado con X eliminado: queda pasillo abierto continuo desde Gradas_SE (XD0) hasta el ventanal N–S en XD1!
+    # Franja perimetral en el nuevo tramo de pasillo este + luminarias
+    mb.box(((XD_CW1 + XD1)/2, YD_VEST0 + 0.24, 0.002), (XD1 - XD_CW1 - 0.3, 0.20, 0.004), M["piso_franja"])
+    mb.box(((XD_CW1 + XD1)/2, YD_VEST1 - 0.24, 0.002), (XD1 - XD_CW1 - 0.3, 0.20, 0.004), M["piso_franja"])
+
+    # 4 Aulas grandes en fila Este (D-401, D-402, D-404 + aula junto a Auditorio)
+    for k in range(4):
+        ya, yb = bay_ys[k], bay_ys[k+1]
+        mb.box(((XD_CW1 + XD1)/2, yb, RH/2), (XD1 - XD_CW1, T, RH), pd)
+        _muro_con_puerta_v(mb, XD_CW1, ya, yb, yb - 1.15)
+        mb.box((XD_CW1, ya, RH/2), (0.32, 0.32, RH), pd)
+
+    # Oficinas + D-403 en fila Oeste (4 módulos al Sur del vestíbulo de Gradas_SE)
+    for k in range(4):
+        ya, yb = bay_ys[k], bay_ys[k+1]
+        mb.box(((XD0 + XD_CW0)/2, yb, RH/2), (XD_CW0 - XD0, T, RH), pd)
+        _muro_con_puerta_v(mb, XD_CW0, ya, yb, ya + 1.15)
+        mb.box((XD_CW0, ya, RH/2), (0.32, 0.32, RH), pd)
+
+    # Luminarias de pasillo amplio (doble línea en pasillo de 5.20 m + vestíbulo abierto hasta ventanal N-S)
+    xc_cor = (XD_CW0 + XD_CW1) / 2
+    for ly in (YD_S + 3.0, YD_S + 9.0, YD_S + 15.0, YD_S + 21.0, (YD_VEST0 + YD_VEST1)/2):
+        mb.box((xc_cor - 1.15, ly, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+        mb.box((xc_cor + 1.15, ly, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+    mb.box((XD0 + 2.6, (YD_VEST0 + YD_VEST1)/2, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+    mb.box((XD_CW1 + 2.8, (YD_VEST0 + YD_VEST1)/2, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+    # Flechas: mitad sur apunta al Sur (180°), mitad norte apunta al Norte (0°) hacia Gradas_SE y gira al Oeste (270°)
+    for fy in (YD_S + 2.8, YD_S + 7.2, YD_S + 11.5):
+        _flecha_piso(mb, xc_cor, fy, 180)
+    for fy in (YD_S + 16.0, YD_S + 20.5, YD_VEST0 + 0.8):
+        _flecha_piso(mb, xc_cor, fy, 0)
+    _flecha_piso(mb, XD0 + 3.0, (SE_Y0 + SE_Y1)/2, 270)
+
+ob_d_base = shell("Bloque_D_N1", bloque_d_nivel, C_EXT)
+ob_d_base.location.z = H_PISO / 2.0               # z = 1.50 m
+for f in range(1, N_PISOS - 1):                   # z = 4.50 m, z = 7.50 m
+    nd = bpy.data.objects.new(f"Bloque_D_N{f+1}", ob_d_base.data)
+    nd.location.z = f * H_PISO + H_PISO / 2.0
+    C_EXT.objects.link(nd)
+
+def _basamento_y_techo_d(mb):
+    # Basamento sólido en planta baja (z = 0.0 .. 1.50 m) para que no flote
+    mb.box(((XD0+XD1)/2, (YD_S+YD_N_AUD)/2, 0.75), (XD1-XD0, YD_N_AUD-YD_S, 1.50), M["pared_dado"])
+    # Cubierta superior en z = 10.50 m
+    mb.box(((XD0+XD1)/2, (YD_S+YD_N_AUD)/2, (N_PISOS-1)*H_PISO + H_PISO/2 + 0.12), (XD1-XD0+T, YD_N_AUD-YD_S+T, 0.24), M["cielo"])
+shell("Bloque_D_Basamento_Techo", _basamento_y_techo_d, C_EXT)
+
+
+# ---------- 3) BLOQUE C (Oeste tras Gradas_NO, pisos desfasados z = 1.50, 4.50, 7.50 m)
+# X = -15.01 .. 0.99 m (16.00 m: fila oeste 5.60 m + pasillo amplio 5.20 m + fila este 5.20 m)
+# Y = 27.81 .. 65.21 m (37.40 m: Centro/Unidad de Apoyo al Sur + vestíbulo Gradas_NO/Baños + aulas C405-C410 / 401-411 al Norte)
+XC1 = H_X0 - 5.90                 # 0.99 m (coincide exacto con U_BACK de Gradas_NO)
+XC_CW1, XC_CW0 = XC1 - 5.20, XC1 - 10.40  # pasillo central amplio de 5.20 m (-9.41 .. -4.21 m)
+XC0 = XC1 - 16.00                 # -15.01 m
+YC_S_AP = NW_Y0 - 8.00            # 27.81 m (borde sur de Centro/Unidad de Apoyo)
+YC_VEST0 = NW_Y0                  # 35.81 m (Centro/Unidad de Apoyo ampliado hasta borde sur de Gradas_NO: 8.00 x 16.00 m!)
+YC_VEST1 = NW_Y1                  # 40.21 m (borde norte de Gradas_NO -> pasillo transversal abierto de 4.40 m con ventana N-S!)
+YC_N = YC_VEST1 + 25.00           # 65.21 m (4 módulos principales al Norte)
+
+def bloque_c_nivel(mb):
+    pd, pn, vd, sl = M["pared"], M["perfil_negro"], M["vidrio"], 0.30
+    mb.box(((XC0+XC1)/2, (YC_S_AP+YC_N)/2, -0.05), (XC1-XC0, YC_N-YC_S_AP, 0.10), M["piso"])
+    mb.box(((XC0+XC1)/2, (YC_S_AP+YC_N)/2, RH + sl/2), (XC1-XC0, YC_N-YC_S_AP, sl), M["cielo"])
+    mb.box((XC_CW0 + 0.24, (YC_VEST0 + YC_N)/2, 0.002), (0.20, YC_N - YC_VEST0 - 0.6, 0.004), M["piso_franja"])
+    mb.box((XC_CW1 - 0.24, (YC_VEST0 + YC_N)/2, 0.002), (0.20, YC_N - YC_VEST0 - 0.6, 0.004), M["piso_franja"])
+    # Faja de losa perimetral
+    mb.box(((XC0+XC1)/2, YC_S_AP, RH + sl/2), (XC1-XC0+T, T, sl), pd)
+    mb.box(((XC0+XC1)/2, YC_N, RH + sl/2), (XC1-XC0+T, T, sl), pd)
+    mb.box((XC0, (YC_S_AP+YC_N)/2, RH + sl/2), (T, YC_N-YC_S_AP, sl), pd)
+    mb.box((XC1, (YC_S_AP+YC_N)/2, RH + sl/2), (T, YC_N-YC_S_AP, sl), pd)
+
+    # Fachada Oeste (exterior, YC_S_AP .. YC_N: Oficinas + Aulas 411, 401, 403, 404)
+    bay_ys_w = [YC_VEST1 + k * 6.25 for k in range(5)]  # 40.21, 46.46, 52.71, 58.96, 65.21
+    for k in range(4):
+        _ventana_ext_v(mb, bay_ys_w[k] + 0.45, bay_ys_w[k+1] - 0.45, XC0)
+        mb.box((XC0, bay_ys_w[k], RH/2), (0.38, 0.38, RH), pd)
+    _ventana_ext_v(mb, YC_VEST0 + 0.45, YC_VEST1 - 0.45, XC0)
+    _ventana_ext_v(mb, YC_S_AP + 0.45, YC_VEST0 - 0.45, XC0)
+    mb.box((XC0, YC_N, RH/2), (0.38, 0.38, RH), pd)
+    mb.box((XC0, YC_S_AP, RH/2), (0.38, 0.38, RH), pd)
+
+    # Fachada Este (XC1): abierta frente a Gradas_NO (YC_VEST0..YC_VEST1 = 6.00 m); 6 módulos exteriores completos al Norte y Centro Apoyo al Sur
+    bay_ys_e = [YC_VEST1, YC_VEST1 + 4.9, YC_VEST1 + 8.4, YC_VEST1 + 12.4, YC_VEST1 + 16.6, YC_VEST1 + 20.9, YC_N]
+    for k in range(len(bay_ys_e) - 1):
+        _ventana_ext_v(mb, bay_ys_e[k] + 0.40, bay_ys_e[k+1] - 0.40, XC1)
+        mb.box((XC1, bay_ys_e[k], RH/2), (0.36, 0.36, RH), pd)
+    _ventana_ext_v(mb, YC_S_AP + 0.45, YC_VEST0 - 0.45, XC1)
+    mb.box((XC1, YC_N, RH/2), (0.38, 0.38, RH), pd)
+    mb.box((XC1, YC_S_AP, RH/2), (0.38, 0.38, RH), pd)
+
+    # Fachada Sur (Centro de Apoyo / Unidad de Apoyo)
+    _ventana_ext_h(mb, XC0 + 0.5, XC1 - 0.5, YC_S_AP)
+
+    # Fachada Norte (extremo del pasillo: puerta doble cerrada de emergencia, sin gradas exteriores todavía)
+    _ventana_ext_h(mb, XC0 + 0.45, XC_CW0 - 0.45, YC_N)
+    _ventana_ext_h(mb, XC_CW1 + 0.45, XC1 - 0.45, YC_N)
+    _muro_con_puerta_h(mb, XC_CW0, XC_CW1, YC_N, (XC_CW0 + XC_CW1)/2, w=2.20)
+
+    # División Centro/Unidad de Apoyo + Oficinas al Sur (Y = YC_VEST0 = NW_Y0)
+    mb.box(((XC_CW1 + XC1)/2, YC_VEST0, RH/2), (XC1 - XC_CW1, T, RH), pd)
+    _muro_con_puerta_h(mb, XC0, XC_CW1, YC_VEST0, (XC_CW0 + XC_CW1)/2, w=1.80)
+    mb.box(((XC0 + XC_CW0)/2, (YC_S_AP + YC_VEST0)/2, RH/2), (T, YC_VEST0 - YC_S_AP, RH), pd)
+    # Cuarto Oeste frente al vestíbulo eliminado: pasillo transversal abierto hasta ventanal N-S en XC0!
+    mb.box(((XC0 + XC_CW0)/2, YC_VEST0 + 0.24, 0.002), (XC_CW0 - XC0 - 0.3, 0.20, 0.004), M["piso_franja"])
+    mb.box(((XC0 + XC_CW0)/2, YC_VEST1 - 0.24, 0.002), (XC_CW0 - XC0 - 0.3, 0.20, 0.004), M["piso_franja"])
+
+    # 4 Aulas grandes en fila Oeste (Aula 411, Aula 401, Aula 403, Aula 404)
+    for k in range(4):
+        ya, yb = bay_ys_w[k], bay_ys_w[k+1]
+        mb.box(((XC0 + XC_CW0)/2, ya, RH/2), (XC_CW0 - XC0, T, RH), pd)
+        _muro_con_puerta_v(mb, XC_CW0, ya, yb, ya + 1.15)
+        mb.box((XC_CW0, yb, RH/2), (0.32, 0.32, RH), pd)
+
+    # 6 Salas en fila Este (C-410, Bodega, Aula 408, C-407, C-406, C-405)
+    for k in range(len(bay_ys_e) - 1):
+        ya, yb = bay_ys_e[k], bay_ys_e[k+1]
+        mb.box(((XC_CW1 + XC1)/2, ya, RH/2), (XC1 - XC_CW1, T, RH), pd)
+        _muro_con_puerta_v(mb, XC_CW1, ya, yb, yb - 1.05)
+        mb.box((XC_CW1, yb, RH/2), (0.30, 0.30, RH), pd)
+
+    # Luminarias de pasillo amplio (doble línea en pasillo de 5.20 m + pasillo transversal abierto hasta ventanal N-S)
+    xc_cor = (XC_CW0 + XC_CW1) / 2
+    for ly in ((YC_VEST0 + YC_VEST1)/2, YC_VEST1 + 4.0, YC_VEST1 + 10.0, YC_VEST1 + 16.0, YC_VEST1 + 22.0):
+        mb.box((xc_cor - 1.15, ly, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+        mb.box((xc_cor + 1.15, ly, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+    mb.box((XC1 - 2.6, (YC_VEST0 + YC_VEST1)/2, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+    mb.box((XC0 + 2.8, (YC_VEST0 + YC_VEST1)/2, RH - 0.02), (0.60, 1.20, 0.04), M["luz"])
+    for fy in (YC_VEST1 + 2.5, YC_VEST1 + 7.5, YC_VEST1 + 11.8):
+        _flecha_piso(mb, xc_cor, fy, 180)
+    for fy in (YC_VEST1 + 16.0, YC_VEST1 + 20.5, YC_N - 2.2):
+        _flecha_piso(mb, xc_cor, fy, 0)
+    _flecha_piso(mb, XC1 - 3.0, (NW_Y0 + NW_Y1)/2, 90)
+
+ob_c_base = shell("Bloque_C_N1", bloque_c_nivel, C_EXT)
+ob_c_base.location.z = H_PISO / 2.0               # z = 1.50 m
+for f in range(1, N_PISOS - 1):                   # z = 4.50 m, z = 7.50 m
+    nc = bpy.data.objects.new(f"Bloque_C_N{f+1}", ob_c_base.data)
+    nc.location.z = f * H_PISO + H_PISO / 2.0
+    C_EXT.objects.link(nc)
+
+def _basamento_y_techo_c(mb):
+    mb.box(((XC0+XC1)/2, (YC_S_AP+YC_N)/2, 0.75), (XC1-XC0, YC_N-YC_S_AP, 1.50), M["pared_dado"])
+    mb.box(((XC0+XC1)/2, (YC_S_AP+YC_N)/2, (N_PISOS-1)*H_PISO + H_PISO/2 + 0.12), (XC1-XC0+T, YC_N-YC_S_AP+T, 0.24), M["cielo"])
+shell("Bloque_C_Basamento_Techo", _basamento_y_techo_c, C_EXT)
+
+print("Bloques adyacentes: Bloque H (4 niveles), Bloque D y Bloque C (3 niveles desfasados +1.5 m + basamento) y baños junto a gradas")
 
 
 # ================================================================== NAVEGACIÓN PARA EL NPC
@@ -1819,10 +2372,35 @@ for f in range(N_PISOS):
             ld.shape = 'RECTANGLE'; ld.size = 1.2 if rot else 0.6; ld.size_y = 0.6 if rot else 1.2
             ob = bpy.data.objects.new(f"Luz_Hall_P{f+1}", ld); ob.location = (lx, ly, zf + RH - 0.06)
             C_RENDER.objects.link(ob)
-    for (gx, gy) in ((H_X0 - 2.5, (NW_Y0 + NW_Y1)/2), (H_X1 + 2.5, (SE_Y0 + SE_Y1)/2)):
-        ld = bpy.data.lights.new(f"Luz_Gradas_P{f+1}", 'AREA'); ld.energy = 90
-        ld.shape = 'RECTANGLE'; ld.size = 1.6; ld.size_y = 1.6
-        ob = bpy.data.objects.new(f"Luz_Gradas_P{f+1}", ld); ob.location = (gx, gy, zf + RH - 0.10)
+    for (gx, gy, dx_) in ((H_X0, (NW_Y0 + NW_Y1)/2, -1), (H_X1, (SE_Y0 + SE_Y1)/2, +1)):
+        for (du, dv, dz_, e_) in ((2.6, 0.0, RH - 0.10, 95),
+                                  (0.85, 3.00 * (-dx_), RH - 0.12, 85),
+                                  (6.8, 0.0, 1.50 + RH - 0.12, 95)):
+            if dz_ + zf > N_PISOS * H_PISO - 0.2:
+                continue
+            ld = bpy.data.lights.new(f"Luz_Gradas_P{f+1}", 'AREA'); ld.energy = e_
+            ld.shape = 'RECTANGLE'; ld.size = 1.4; ld.size_y = 1.4
+            ob = bpy.data.objects.new(f"Luz_Gradas_P{f+1}", ld)
+            ob.location = (gx + dx_ * du, gy + dv, zf + dz_)
+            C_RENDER.objects.link(ob)
+# Luces interiores para pasillos y vestíbulos de Bloques D y C (solo Blender, en niveles desfasados)
+for f in range(N_PISOS - 1):
+    zm = f * H_PISO + H_PISO / 2.0
+    for (lx, ly, sx, sy, e_) in (
+        (XD0 + 2.6, (YD_VEST0 + YD_VEST1)/2, 2.2, 3.2, 160),
+        (XD_CW1 + 2.8, (YD_VEST0 + YD_VEST1)/2, 2.2, 3.2, 160),
+        ((XD_CW0 + XD_CW1)/2, YD_S + 6.0, 2.6, 2.6, 150),
+        ((XD_CW0 + XD_CW1)/2, YD_S + 14.0, 2.6, 2.6, 150),
+        ((XD_CW0 + XD_CW1)/2, YD_S + 22.0, 2.6, 2.6, 150),
+        (XC1 - 2.6, (YC_VEST0 + YC_VEST1)/2, 2.2, 3.2, 160),
+        (XC0 + 2.8, (YC_VEST0 + YC_VEST1)/2, 2.2, 3.2, 160),
+        ((XC_CW0 + XC_CW1)/2, YC_VEST1 + 5.0, 2.6, 2.6, 150),
+        ((XC_CW0 + XC_CW1)/2, YC_VEST1 + 13.0, 2.6, 2.6, 150),
+        ((XC_CW0 + XC_CW1)/2, YC_VEST1 + 21.0, 2.6, 2.6, 150),
+    ):
+        ld = bpy.data.lights.new(f"Luz_CD_N{f+1}", 'AREA'); ld.energy = e_
+        ld.shape = 'RECTANGLE'; ld.size = sx; ld.size_y = sy
+        ob = bpy.data.objects.new(f"Luz_CD_N{f+1}", ld); ob.location = (lx, ly, zm + RH - 0.08)
         C_RENDER.objects.link(ob)
 
 cam_d = bpy.data.cameras.new("Camara"); cam_d.lens = 16

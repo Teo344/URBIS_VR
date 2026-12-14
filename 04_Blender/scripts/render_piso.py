@@ -16,10 +16,26 @@ def ocultar_techos():
         n = o.name
         if any(k in n for k in ("Techo", "CieloRaso", "Luminaria", "Proyector")) or n.startswith("Luz_"):
             o.hide_render = True
-def planta(cx, cy, escala, rx, ry):
+def planta(cx, cy, escala, rx, ry, z_cam=14.0, clip_start=3.95):
     ocultar_techos()
+    for o in bpy.data.objects:
+        if o.name.startswith("SM_") and o.parent is None and o.location.x < 0.0:
+            o.hide_render = True
+        if o.type == 'MESH' and any(o.name.startswith(p) for p in ("Bloque_H_", "Bloque_D_", "Bloque_C_", "Gradas_")):
+            # Quitar temporalmente caras de cielo raso (M_CieloRasoFibra) en memoria para que entre luz cenital en la planta
+            me = o.data
+            cielo_idxs = {i for i, m in enumerate(me.materials) if m and "CieloRaso" in m.name}
+            if cielo_idxs:
+                import bmesh
+                bm = bmesh.new(); bm.from_mesh(me)
+                del_f = [f for f in bm.faces if f.material_index in cielo_idxs and f.calc_center_median().z > 2.2]
+                if del_f:
+                    bmesh.ops.delete(bm, geom=del_f, context='FACES')
+                    bm.to_mesh(me)
+                bm.free()
     cam = sc.camera; cam.data.type = 'ORTHO'; cam.data.ortho_scale = escala
-    cam.location = (cx, cy, 4.5); cam.rotation_euler = (0, 0, 0)
+    cam.data.clip_start = clip_start; cam.data.clip_end = 40.0
+    cam.location = (cx, cy, z_cam); cam.rotation_euler = (0, 0, 0)
     sc.render.resolution_x, sc.render.resolution_y = rx, ry
     sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.6
 VISTAS = {   # (ubicación px, z), (objetivo px, z), lente, resolución
@@ -30,15 +46,24 @@ VISTAS = {   # (ubicación px, z), (objetivo px, z), lente, resolución
     "aula":        ((560, 790, 1.7), (450, 540, 1.0), 16, (1280, 720)),
     "aula_sup":    ((620, 150, 1.7), (400, 330, 1.0), 16, (1280, 720)),
 }
-VISTAS_M = {  # en metros directos (para Planta 4 y 4 pisos)
-    "hall_sur":        ((16.15, 23.2, 1.65), (16.15, 17.8, 1.25), 16, (1280, 720)),
-    "hall_norte":      ((22.5, 36.4, 1.65), (18.0, 41.8, 1.25), 16, (1280, 720)),
-    "gradas_se":       ((25.2, 21.4, 1.60), (33.5, 20.6, 1.35), 16, (1280, 720)),
-    "pozo_4pisos":     ((13.4, 24.4, 10.65), (24.5, 35.5, 5.20), 16, (1280, 720)),
-    "exterior_4pisos": ((48.0, -8.0, 24.0), (16.5, 21.0, 5.5), 26, (1400, 950)),
+VISTAS_M = {  # en metros directos (Planta 4 en z=9 m; Planta 3 en z=6 m)
+    "hall_sur":        ((16.15, 23.2, 10.65), (16.15, 17.8, 10.25), 16, (1280, 720)),
+    "hall_norte":      ((22.5, 36.4, 10.65), (18.0, 41.8, 10.25), 16, (1280, 720)),
+    "gradas_frente":          ((26.0, 20.8, 7.60), (35.5, 20.8, 7.30), 16, (1280, 720)),
+    "ascensor":               ((29.25, 17.55, 7.55), (32.25, 16.65, 7.20), 16, (1280, 720)),
+    "gradas_bajando":         ((31.7, 22.8, 10.55), (37.2, 22.6, 8.20), 16, (1280, 720)),
+    "gradas_galeria":         ((23.0, 20.8, 7.65), (33.5, 20.8, 7.25), 16, (1280, 720)),
+    "pozo_4pisos":            ((13.4, 24.4, 10.65), (24.5, 35.5, 5.20), 16, (1280, 720)),
+    "exterior_4pisos":        ((48.0, -8.0, 24.0), (16.5, 21.0, 5.5), 26, (1400, 950)),
+    "campus_aerea":           ((78.0, -34.0, 52.0), (19.0, 30.0, 5.5), 26, (1440, 960)),
+    "bloque_d_conexion":      ((37.4, 20.8, 9.15), (52.5, 20.8, 8.95), 16, (1280, 720)),
+    "bloque_d_pasillo":       ((44.6, 1.0, 9.15), (44.6, 24.0, 8.95), 16, (1280, 720)),
+    "bloque_c_pasillo":       ((-6.8, 56.0, 9.15), (-6.8, 35.0, 8.95), 16, (1280, 720)),
+    "gradas_banos_vestibulo": ((35.6, 20.4, 9.15), (35.9, 24.6, 8.85), 16, (1280, 720)),
+    "gradas_banos_exterior":  ((44.5, 39.5, 16.5), (34.0, 24.5, 5.5), 26, (1280, 720)),
 }
 if mode == "top":
-    planta(16.0, 21.0, 47.0, 1200, 1560)
+    planta(19.0, 30.0, 79.0, 1440, 1560, z_cam=14.0, clip_start=3.95)
 elif mode == "planta_g400":
     planta(12.8, 9.2, 28.0, 1400, 1000)
 elif mode == "planta_oeste":

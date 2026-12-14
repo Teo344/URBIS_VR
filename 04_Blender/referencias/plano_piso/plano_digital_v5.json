@@ -1,0 +1,79 @@
+{
+  "version": "v5",
+  "unidades": "metros (X = este, Y = norte, Z = arriba)",
+  "edificio": {
+    "pisos": 4,
+    "altura_piso_m": 3.0,
+    "altura_total_m": 12.0,
+    "planta_4_z_m": 9.0,
+    "planta_1_patio_despejado": true,
+    "triangulos_instanciados": 247514,
+    "triangulos_unicos": 75580
+  },
+  "bloque_g": {
+    "bounds_m": [
+      0.0,
+      0.0,
+      25.61,
+      17.81
+    ],
+    "aulas": 6,
+    "puestos_totales": 144,
+    "G406": {
+      "orientacion": "este (+X)",
+      "filas": 4,
+      "puestos": 24
+    },
+    "G401": {
+      "orientacion": "oeste (-X)",
+      "filas": 4,
+      "puestos": 24
+    }
+  },
+  "planta_4_hall": {
+    "bounds_m": [
+      6.89,
+      17.81,
+      30.89,
+      41.81
+    ],
+    "pozo_central_m": [
+      12.89,
+      23.81,
+      24.89,
+      35.81
+    ],
+    "gradas_en_U": {
+      "ancho_caja_m": 4.4,
+      "ancho_por_tramo_m": 2.0700000000000003,
+      "escalones_por_piso": 20,
+      "huella_m": 0.28,
+      "contrahuella_m": 0.15,
+      "vestibulo_m": 1.35,
+      "descanso_intermedio_m": 1.75,
+      "profundidad_total_con_lobby_m": 8.100000000000001,
+      "SE_y_rango_m": [
+        19.41,
+        23.81
+      ],
+      "NO_y_rango_m": [
+        35.81,
+        40.21
+      ]
+    },
+    "ascensores": {
+      "ancho_alcoba_m": 1.6,
+      "orientacion_puertas": "Norte-Sur (eje Y), mirando hacia el pasillo",
+      "plano_puertas_u_m": 1.65,
+      "fondo_ducto_u_m": 3.75,
+      "SE_y_rango_m": [
+        17.81,
+        19.41
+      ],
+      "NO_y_rango_m": [
+        40.21,
+        41.81
+      ]
+    }
+  }
+}

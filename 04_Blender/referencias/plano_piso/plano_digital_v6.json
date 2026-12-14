@@ -1,0 +1,110 @@
+{
+  "version": "v6_edificio_completo",
+  "unidades": "metros (X = este, Y = norte, Z = arriba)",
+  "bounds_globales_m": [
+    -15.01,
+    -5.59,
+    52.79,
+    65.21
+  ],
+  "triangulos_instanciados": 275590,
+  "triangulos_unicos": 85380,
+  "bloques": {
+    "G_400": {
+      "pisos_z": [
+        0.0,
+        3.0,
+        6.0,
+        9.0
+      ],
+      "bounds_x": [
+        0.0,
+        25.61
+      ],
+      "bounds_y": [
+        0.0,
+        17.81
+      ],
+      "detalle": "Planta 4 completa (144 puestos)"
+    },
+    "Atrio_Central": {
+      "pisos_z": [
+        0.0,
+        3.0,
+        6.0,
+        9.0
+      ],
+      "bounds_x": [
+        6.89,
+        30.89
+      ],
+      "bounds_y": [
+        17.81,
+        41.81
+      ],
+      "pozo": "12x12 m"
+    },
+    "H_400": {
+      "pisos_z": [
+        0.0,
+        3.0,
+        6.0,
+        9.0
+      ],
+      "bounds_x": [
+        12.17,
+        37.78
+      ],
+      "bounds_y": [
+        41.81,
+        59.62
+      ],
+      "detalle": "Espejo 180 deg de G-400 (arquitectura liviana)"
+    },
+    "Bloque_D": {
+      "pisos_z_desfasados": [
+        1.5,
+        4.5,
+        7.5
+      ],
+      "basamento_z": [
+        0.0,
+        1.5
+      ],
+      "bounds_x": [
+        36.79,
+        52.79
+      ],
+      "bounds_y": [
+        -5.59,
+        31.81
+      ],
+      "gradas_emergencia_ext": false
+    },
+    "Bloque_C": {
+      "pisos_z_desfasados": [
+        1.5,
+        4.5,
+        7.5
+      ],
+      "basamento_z": [
+        0.0,
+        1.5
+      ],
+      "bounds_x": [
+        -15.01,
+        0.99
+      ],
+      "bounds_y": [
+        27.81,
+        65.21
+      ],
+      "gradas_emergencia_ext": false
+    },
+    "Nucleos_Gradas": {
+      "ancho_gradas_m": 4.4,
+      "ascensor_orientacion": "N-S (eje Y)",
+      "banos_adyacentes_puerta_cerrada": true
+    }
+  }
+}

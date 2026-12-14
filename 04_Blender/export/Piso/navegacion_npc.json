@@ -214,7 +214,7 @@
     },
     "Nav_Hall_NO_Salida": {
       "x": 5.09,
-      "y": 39.21,
+      "y": 38.81,
       "z": 9.0,
       "tipo": "salida"
     },
@@ -244,7 +244,7 @@
     },
     "Nav_Hall_SE_Salida": {
       "x": 32.69,
-      "y": 20.41,
+      "y": 20.81,
       "z": 9.0,
       "tipo": "salida"
     },
@@ -710,7 +710,7 @@
     "Nav_Pasillo_08": "Nav_Pasillo_07",
     "Nav_Pasillo_09": "Nav_Pasillo_08",
     "Nav_Pasillo_10": "Nav_Pasillo_08",
-    "Nav_Pasillo_11": "Nav_Pasillo_10",
+    "Nav_Pasillo_11": "Nav_Pasillo_09",
     "Nav_Salida_01": "Nav_Salida_02",
     "Nav_Salida_02": "Nav_Salida_Puerta",
     "Nav_Salida_Exterior": "Nav_Hall_Sur_G400",
@@ -955,7 +955,7 @@
     {
       "nombre": "Flecha_Hall_10",
       "x": 30.24,
-      "y": 20.41,
+      "y": 20.81,
       "rumbo_deg": 90
     },
     {
@@ -1015,7 +1015,7 @@
     {
       "nombre": "Flecha_Hall_20",
       "x": 7.54,
-      "y": 39.21,
+      "y": 38.81,
       "rumbo_deg": 270
     }
   ]
