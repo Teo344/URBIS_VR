@@ -116,7 +116,7 @@ namespace URBIS.NPC.Editor
 
             // Aula G402: x -25.5..-19.3 (pasillo central x = -22.4), filas F1..F4 en z -1.4, -2.8, -4.2, -5.6;
             // los puestos miran a -z (hacia la puerta, z = -7.93). Punto de encuentro al oeste (-68.5, 0, -17).
-            var aparte       = P("Companera_Apartada", -21.9f, 9f, -6.5f, 200f);
+            var aparte       = P("Companera_Apartada", -22.9f, 9f, -6.9f, 200f); // fuera del camino hacia la puerta
             var puertaLado   = P("Puerta_Lado_Docente", -21.3f, 9f, -7.2f, 20f);
             var puertaMochila= P("Puerta_Companero_Mochila", -20.9f, 9f, -7.55f, 330f); // pegado al muro: deja libre la puerta
             var pasilloF3    = P("Pasillo_F3", -21.95f, 9f, -3.5f, 180f); // rodea al jugador (puesto en x = -22.6)
@@ -126,30 +126,45 @@ namespace URBIS.NPC.Editor
             var reunion1     = P("Reunion_Docente", -70.0f, 0f, -15.8f, 120f);
             var reunion2     = P("Reunion_Companera", -69.6f, 0f, -15.0f, 140f);
             var reunion3     = P("Reunion_Companero", -71.0f, 0f, -16.8f, 100f);
+            var puertaInt    = P("Puerta_Interior", -20.0f, 9f, -7.1f, 180f);
+            var puertaExt    = P("Puerta_Exterior", -19.9f, 9f, -8.7f, 180f);
+            var pasilloDocente = P("Pasillo_Docente", -21.1f, 9f, -9.2f, 40f); // fuera del aula, sin cortar la ruta
 
-            // C00: el docente recoge la práctica frente a su mesa
+            // Cada línea del guion la dice el NPC marcado con Habla(): indicador sobre la cabeza, mira al jugador
+            // y, si está lejos y no tiene otros puntos, se acerca. El grupo sale DESPUÉS del jugador (C06: "la puerta
+            // sigue disponible para las personas que vienen detrás") y el docente le espera en el pasillo para C07.
+
+            // Docente — C00 habla; C02–C03 mantiene al grupo lejos de la mesa y despeja el paso; C05 habla junto a la
+            // salida; C06 sale al pasillo; C07 habla allí; C08 sigue al punto de encuentro.
             var docente = Npc(raiz, "NPC_04_Docente", -24.1f, 9f, -6.15f, 0f, gestor, rutas);
-            Paso(docente, "C00", true);
-            Paso(docente, "C02", true, puertaLado);           // mantiene al grupo lejos de la mesa y despeja el paso
-            Paso(docente, "C06", false, reunion1).porRuta = true;
+            Habla(Paso(docente, "C00", true));
+            Paso(docente, "C02", true, puertaLado);
+            Habla(Paso(docente, "C05", true, puertaLado));
+            Paso(docente, "C06", true, puertaInt, puertaExt, pasilloDocente);
+            Habla(Paso(docente, "C07", true));
+            Paso(docente, "C08", false, reunion1).porRuta = true;
             Paso(docente, "C09", true);
 
-            // C01: la compañera, en el puesto junto a la regleta, se aparta hacia el frente
+            // Compañera — C01 se aparta de la regleta y avisa del humo; C07 sale detrás del jugador.
             var companera = Npc(raiz, "NPC_01_Companera", -24.0f, 9f, -3.5f, 180f, gestor, rutas);
-            Paso(companera, "C01", true, pasilloF3, aparte);
-            Paso(companera, "C06", false, reunion2).porRuta = true;
+            Habla(Paso(companera, "C01", true, pasilloF3, aparte));
+            Paso(companera, "C07", false, reunion2).porRuta = true;
+            Paso(companera, "C09", true);
 
-            // C02–C03: el compañero pregunta; C06: se detiene en la puerta y mira la mochila; C07: sale
+            // Compañero de la mochila — C02 y C03 pregunta; C06 se detiene en la puerta mirando la mochila; C07 sale.
             var mochila = Npc(raiz, "NPC_02_Companero_Mochila", -20.6f, 9f, -2.1f, 180f, gestor, rutas);
-            Paso(mochila, "C02", true);
-            Paso(mochila, "C06", true, pasilloF2, pasilloFrente, puertaMochila);
+            Habla(Paso(mochila, "C02", true));
+            Habla(Paso(mochila, "C03", true));
+            Habla(Paso(mochila, "C06", true, pasilloF2, pasilloFrente, puertaMochila));
             Paso(mochila, "C07", false, reunion3).porRuta = true;
+            Paso(mochila, "C09", true);
 
             // C08: compañero en silla de ruedas al fondo del pasillo central; espera antes de las gradas
             var silla = Npc(raiz, "NPC_03_Companero_Movilidad", -22.4f, 9f, -1.35f, 180f, gestor, rutas);
             silla.enSilla = true;
             silla.velocidad = 1.0f;
             var asas = PonerSilla(silla);
+            silla.indicadorHabla.transform.localPosition = new Vector3(0f, 1.65f, 0f); // sentado: la cabeza queda a ~1.3 m
 
             // El estudiante es su apoyo: empuja la silla desde el inicio y se queda con él (C09: "queda a cargo de los apoyos").
             var estudiante = Npc(raiz, "NPC_06_Estudiante", -22.4f, 9f, -0.6f, 180f, gestor, rutas).gameObject;
@@ -158,13 +173,16 @@ namespace URBIS.NPC.Editor
             empuja.silla = silla; empuja.asaIzq = asas[0]; empuja.asaDer = asas[1]; empuja.gestor = gestor;
             // Con la animación humanoide mira bien sin giro (comprobado en captura; su rig invertido engaña a la medición por hombros).
             empuja.giroModelo = 0f;
+            // Quien necesita apoyo evacúa primero con su acompañante: sale en cuanto se da la alarma (C02) o, si el
+            // jugador sale directo (C01 → C06), en C06. En C08 habla antes de las gradas.
+            Paso(silla, "C02", false, galeria).porRuta = true;
             Paso(silla, "C06", false, galeria).porRuta = true;
-            var c08 = Paso(silla, "C08", true, galeria);
+            var c08 = Habla(Paso(silla, "C08", true, galeria));
             c08.teletransportar = true; // debe estar ahí aunque el jugador llegue antes
 
             // C09: brigadista en el punto de encuentro
             var brigadista = Npc(raiz, "NPC_05_Brigadista", -67.4f, 0.08f, -18.4f, 120f, gestor, rutas);
-            Paso(brigadista, "C09", true);
+            Habla(Paso(brigadista, "C09", true));
 
             EditorSceneManager.MarkSceneDirty(raiz.scene);
             Debug.Log("[ConstructorNPC] 6 NPC colocados.");
@@ -198,7 +216,29 @@ namespace URBIS.NPC.Editor
             rb.isKinematic = true; rb.useGravity = false;
 
             if (_controlNpc != null) anim.runtimeAnimatorController = _controlNpc;
+            PonerIndicador(npc);
             return npc;
+        }
+
+        static NpcUrbis.Paso Habla(NpcUrbis.Paso p) { p.habla = true; return p; }
+
+        /// <summary>Rombo verde que flota sobre la cabeza mientras el NPC dice su línea.</summary>
+        static void PonerIndicador(NpcUrbis npc)
+        {
+            float alto = 0f;
+            foreach (var r in npc.GetComponentsInChildren<SkinnedMeshRenderer>(true)) alto = Mathf.Max(alto, r.bounds.max.y);
+            var ind = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ind.name = "Indicador_Habla";
+            Object.DestroyImmediate(ind.GetComponent<Collider>());
+            ind.transform.SetParent(npc.transform, false);
+            ind.transform.position = new Vector3(npc.transform.position.x, alto + 0.3f, npc.transform.position.z);
+            ind.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+            ind.transform.localScale = Vector3.one * 0.1f;
+            var mr = ind.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/URBIS/HUD/Arte/M_Resaltado.mat");
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ind.SetActive(false);
+            npc.indicadorHabla = ind;
         }
 
         static NpcUrbis.Paso Paso(NpcUrbis npc, string estado, bool mirar, params Transform[] puntos)

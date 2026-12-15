@@ -26,7 +26,16 @@ namespace URBIS.NPC
             public bool teletransportar;
             [Tooltip("Al llegar (o si no se mueve), se gira hacia el jugador.")]
             public bool mirarJugador = true;
+            [Tooltip("Este NPC dice el diálogo del checkpoint: muestra el indicador, mira al jugador y, si no tiene puntos " +
+                     "y está lejos, se acerca (solo si el camino está libre).")]
+            public bool habla;
         }
+
+        [Tooltip("Marcador sobre la cabeza que se enciende mientras dice su línea.")]
+        public GameObject indicadorHabla;
+        [Tooltip("Si habla y está más lejos que esto, se acerca hasta 'distanciaConversacion'.")]
+        public float distanciaAcercarse = 3.5f;
+        public float distanciaConversacion = 1.6f;
 
         public GestorSesion gestor;
         public ObjetivosRuta rutas;
@@ -110,6 +119,7 @@ namespace URBIS.NPC
         public void Reiniciar()
         {
             _camino.Clear(); _i = 0; _mirar = true; _bloqueado = 0f;
+            Hablar(false);
             transform.SetPositionAndRotation(_inicioPos, _inicioRot);
         }
 
@@ -117,9 +127,14 @@ namespace URBIS.NPC
         {
             if (estado == null) return;
             var paso = pasos.Find(p => p.estado == estado.Id);
+            Hablar(paso != null && paso.habla);
             if (paso == null) return;
-            _mirar = paso.mirarJugador;
-            if (paso.puntos.Count == 0) return;
+            _mirar = paso.mirarJugador || paso.habla;
+            if (paso.puntos.Count == 0)
+            {
+                if (paso.habla) Acercarse();
+                return;
+            }
 
             _camino.Clear(); _i = 0;
             var destino = paso.puntos[paso.puntos.Count - 1];
@@ -137,8 +152,40 @@ namespace URBIS.NPC
                 foreach (var p in paso.puntos) if (p != null) _camino.Add(p.position);
         }
 
+        bool _hablando;
+        Vector3 _indicadorBase;
+
+        void Hablar(bool si)
+        {
+            _hablando = si;
+            if (indicadorHabla == null) return;
+            if (si && !indicadorHabla.activeSelf) _indicadorBase = indicadorHabla.transform.localPosition;
+            indicadorHabla.SetActive(si);
+        }
+
+        /// <summary>Si está lejos del jugador y hay vía libre (sin mesas ni muros en medio), camina hasta quedar a su lado.</summary>
+        void Acercarse()
+        {
+            if (_camara == null && Camera.main != null) _camara = Camera.main.transform;
+            if (_camara == null) return;
+            Vector3 jugador = ObjetivosRuta.Pies(_camara.position), pos = transform.position;
+            Vector3 v = jugador - pos;
+            if (Mathf.Abs(v.y) > 1.2f) return;
+            v.y = 0f;
+            if (v.magnitude < distanciaAcercarse) return;
+            Vector3 meta = pos + v.normalized * (v.magnitude - distanciaConversacion);
+            // Barrido a la altura de las rodillas: las mesas y los muros bloquean, los NPC y triggers no.
+            Vector3 a = pos + Vector3.up * 0.5f, b = meta + Vector3.up * 0.5f;
+            foreach (var h in Physics.SphereCastAll(a, 0.2f, (b - a).normalized, Vector3.Distance(a, b), _capaSuelo, QueryTriggerInteraction.Ignore))
+                if (h.collider.GetComponentInParent<NpcUrbis>() == null && h.collider.GetComponentInParent<CharacterController>() == null) return;
+            _camino.Clear(); _i = 0;
+            _camino.Add(meta);
+        }
+
         void Update()
         {
+            if (_hablando && indicadorHabla != null) // flota suavemente para llamar la atención
+                indicadorHabla.transform.localPosition = _indicadorBase + Vector3.up * (Mathf.Sin(Time.time * 3f) * 0.03f);
             if (_camara == null && Camera.main != null) _camara = Camera.main.transform;
             bool pausa = gestor != null && gestor.Pausada;
             _anim.speed = pausa ? 0f : 1f;
@@ -164,7 +211,7 @@ namespace URBIS.NPC
                 else
                 {
                     if (!EsperarTurno(plano.normalized)) _bloqueado = 0f;
-                    Vector3 dir = RodearJugador(pos, plano.normalized);
+                    Vector3 dir = RodearJugador(pos, plano.normalized, plano.magnitude);
                     pos += dir * paso;
                     pos.y = Suelo(pos, meta.y);
                     transform.position = pos;
@@ -190,15 +237,16 @@ namespace URBIS.NPC
             return false;
         }
 
-        /// <summary>Si el jugador está en el camino (a menos de 1.1 m por delante), se desvía hacia el lado contrario.</summary>
-        Vector3 RodearJugador(Vector3 pos, Vector3 dir)
+        /// <summary>Si el jugador está en el camino (a menos de 1.1 m por delante y antes del punto), se desvía hacia el lado contrario.</summary>
+        Vector3 RodearJugador(Vector3 pos, Vector3 dir, float distanciaMeta)
         {
             if (_camara == null) return dir;
             Vector3 v = ObjetivosRuta.Pies(_camara.position) - pos;
             if (Mathf.Abs(v.y) > 1.2f) return dir;
             v.y = 0f;
             float d = v.magnitude;
-            if (d > 1.1f || d < 0.01f || Vector3.Dot(v / d, dir) < 0f) return dir;
+            // Si su punto queda antes que el jugador, no lo rodea (si no, orbita alrededor sin llegar nunca).
+            if (d > 1.1f || d < 0.01f || distanciaMeta < d || Vector3.Dot(v / d, dir) < 0f) return dir;
             Vector3 lado = Vector3.Cross(Vector3.up, dir);
             float signo = Vector3.Dot(v, lado) > 0f ? -1f : 1f;
             return (dir + lado * signo * 2f * (1f - d / 1.1f)).normalized;
