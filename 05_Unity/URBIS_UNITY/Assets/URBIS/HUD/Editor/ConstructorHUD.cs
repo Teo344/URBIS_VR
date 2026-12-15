@@ -233,7 +233,7 @@ namespace URBIS.HUD.Editor
             mapa.anchorMin = mapa.anchorMax = mapa.pivot = new Vector2(0, 0.5f);
             mapa.anchoredPosition = new Vector2(30, 0);
             mapa.sizeDelta = new Vector2(600, 600);
-            mini.completo = WidgetMapa(mapa, 600, 42f, false);
+            mini.completo = WidgetMapa(mapa, 600, mini.ladoMundo, false);
 
             var col = Nodo("Leyenda", panel);
             col.anchorMin = new Vector2(0, 0); col.anchorMax = new Vector2(1, 1);

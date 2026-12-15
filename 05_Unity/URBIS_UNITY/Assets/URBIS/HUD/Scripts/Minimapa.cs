@@ -9,6 +9,7 @@ namespace URBIS.HUD
 {
     /// <summary>
     /// Minimapa del piso sobre una imagen cenital fija (Mapa_Piso4.png): no usa una cámara extra, así que es barato en Quest.
+    /// Si cambia el edificio: URBIS ▸ HUD ▸ Regenerar imagen del minimapa.
     ///  · Esquina (PC) y muñeca (visor): giran con el jugador (arriba = hacia donde mira).
     ///  · Mapa completo: norte arriba. Se abre con M o acercando la muñeca a la cara; pausa la sesión sin menú.
     ///  · Aprendizaje: ruta punteada hasta el siguiente objetivo y su marca. Evaluación: solo posición y orientación.
@@ -36,9 +37,9 @@ namespace URBIS.HUD
         [Header("Imagen del piso")]
         public Texture mapa;
         [Tooltip("Esquina inferior izquierda (x, z) del área que cubre la imagen, en metros de mundo.")]
-        public Vector2 mundoMin = new Vector2(-38f, -41f);
+        public Vector2 mundoMin = new Vector2(-98.4f, -85.5f);   // los escribe URBIS ▸ HUD ▸ Regenerar imagen del minimapa
         [Tooltip("Lado del área cuadrada que cubre la imagen, en metros.")]
-        public float ladoMundo = 42f;
+        public float ladoMundo = 118f;
 
         [Header("Vistas")]
         public VistaMapa esquina;

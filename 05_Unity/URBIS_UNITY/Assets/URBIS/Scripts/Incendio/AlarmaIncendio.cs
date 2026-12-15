@@ -41,7 +41,7 @@ namespace URBIS.Incendio
             if (!Activa) return;
             Activa = false;
             if (sonido != null) sonido.Stop();
-            foreach (var l in estroboscopicas) if (l != null) l.enabled = false;
+            foreach (var l in estroboscopicas) if (l != null) l.gameObject.SetActive(false);
             alDesactivar?.Invoke();
         }
 
@@ -53,7 +53,8 @@ namespace URBIS.Incendio
             foreach (var l in estroboscopicas)
             {
                 if (l == null) continue;
-                l.enabled = encendida;
+                // Se activa el objeto, no solo la luz: así destella también la lente visible que cuelga de él.
+                l.gameObject.SetActive(encendida);
                 l.intensity = intensidadDestello;
             }
         }
