@@ -20,7 +20,9 @@ namespace URBIS.Entorno.EditorTools
         const int Semilla = 402;
 
         // Huella del edificio principal (medida en la escena Piso_Edificio).
-        static readonly Rect Edificio = Rect.MinMaxRect(-36.2f, -42.0f, 0.1f, 0.1f);
+        static readonly Rect Edificio = Rect.MinMaxRect(-53.0f, -67.0f, 15.2f, 7.4f);   // v11: bloques G, H, C y D
+        // Punto Seguro de Encuentro, salida del Bloque D y patio NE (césped del FBX v11): sin bloques ni vegetación generada.
+        static readonly Rect ZonaSegura = Rect.MinMaxRect(-94f, -60f, -30.9f, 14f);
         const float Suelo = -0.2f;
         const float MargenPlaza = 7f;
 
@@ -28,7 +30,7 @@ namespace URBIS.Entorno.EditorTools
         static readonly float[,] Bloques =
         {
             { -30f,  28f,   6f,  44f, 4, 0 },   // frente a las ventanas de las aulas (norte)
-            { -86f, -34f, -56f, -10f, 4, 1 },   // oeste
+            { -130f, -34f, -100f, -10f, 4, 1 }, // oeste, detrás del punto de encuentro (antes tapaba la salida del Bloque D)
             {  22f, -48f,  50f, -26f, 3, 2 },   // este
             { -48f, -98f, -16f, -78f, 3, 0 },   // sur
             {  38f,  14f,  66f,  34f, 2, 1 },   // noreste
@@ -235,6 +237,7 @@ namespace URBIS.Entorno.EditorTools
             var puestos = new List<Vector2>();
             bool Libre(Vector2 p, float sep, float margenObst)
             {
+                if (ZonaSegura.Contains(p)) return false;
                 foreach (var o in obstaculos)
                     if (p.x > o.xMin - margenObst && p.x < o.xMax + margenObst && p.y > o.yMin - margenObst && p.y < o.yMax + margenObst) return false;
                 foreach (var s in caminos)
@@ -287,6 +290,7 @@ namespace URBIS.Entorno.EditorTools
                 for (float d = 0; d < perimetro; d += 3.2f + (float)rnd.NextDouble() * 2f)
                 {
                     var p = PuntoPerimetro(r, d, 1.6f);
+                    if (ZonaSegura.Contains(p)) continue;
                     bool enCamino = false;
                     foreach (var s in caminos) if (DistSegmento(p, new Vector2(s.x, s.y), new Vector2(s.z, s.w)) < 2.8f) { enCamino = true; break; }
                     if (enCamino) continue;

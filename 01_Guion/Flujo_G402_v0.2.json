@@ -39,7 +39,7 @@
       "zona": "Acceso SE del modelo",
       "nodos": [
         "Nav_Hall_SE_Esquina",
-        "Nav_Hall_SE_Salida"
+        "Nav_Gradas_SE_Bajada"
       ]
     },
     "EXTERIOR": {
@@ -67,7 +67,7 @@
     "Nav_Hall_Sur_G400",
     "Nav_Hall_Sur_Mid",
     "Nav_Hall_SE_Esquina",
-    "Nav_Hall_SE_Salida"
+    "Nav_Gradas_SE_Bajada"
   ],
   "configuracion_inicial": {
     "practica_autorizada": false,

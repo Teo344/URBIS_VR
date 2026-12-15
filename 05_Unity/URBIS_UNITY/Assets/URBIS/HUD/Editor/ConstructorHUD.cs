@@ -335,10 +335,14 @@ namespace URBIS.HUD.Editor
         static void ConfigurarObjetivos(ObjetivosRuta obj, GestorSesion gestor)
         {
             var nav = new Dictionary<string, Transform>();
-            var lab = GameObject.Find("LAB_Piso_Edificio");
-            if (lab != null)
-                foreach (var t in lab.GetComponentsInChildren<Transform>(true))
+            // Puntos_Ruta: nodos colocados en Unity que corrigen o amplían los del FBX y sobreviven a su reimportación.
+            foreach (var raiz in new[] { "Puntos_Ruta", "LAB_Piso_Edificio" })
+            {
+                var r = GameObject.Find(raiz);
+                if (r == null) continue;
+                foreach (var t in r.GetComponentsInChildren<Transform>(true))
                     if (t.name.StartsWith("Nav_") && !nav.ContainsKey(t.name)) nav[t.name] = t;
+            }
 
             obj.ruta.Clear();
             var json = JObject.Parse(File.ReadAllText(RutaFlujo));
@@ -359,7 +363,7 @@ namespace URBIS.HUD.Editor
                 new ObjetivosRuta.Objetivo { estado = "C06", punto = N("Nav_G402_Puerta_Pasillo"), nombre = "Umbral de la puerta" },
                 new ObjetivosRuta.Objetivo { estado = "C07", punto = N("Nav_Pasillo_06"), nombre = "Pasillo hacia G-400" },
                 new ObjetivosRuta.Objetivo { estado = "C08", punto = N("Nav_Hall_Sur_G400"), nombre = "Galería sur" },
-                new ObjetivosRuta.Objetivo { estado = "C09", punto = N("Nav_Hall_SE_Salida"), nombre = "Salida" },
+                new ObjetivosRuta.Objetivo { estado = "C09", punto = N("Nav_Gradas_SE_Bajada"), nombre = "Gradas SE" },
             };
             EditorUtility.SetDirty(obj);
         }
