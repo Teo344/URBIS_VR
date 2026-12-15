@@ -61,6 +61,7 @@ namespace URBIS.NPC
         Quaternion _cuerpoRot;
         Transform _cadera, _hombroIzq, _hombroDer;
         float _alturaCadera;
+        float _pesoMirada;
         readonly Dictionary<string, int> _musculos = new Dictionary<string, int>();
 
         public bool Caminando => _i < _camino.Count;
@@ -156,13 +157,13 @@ namespace URBIS.NPC
                     _i++;
                     if (!Caminando) transform.position = new Vector3(meta.x, transform.position.y, meta.z);
                 }
-                else if (EsperarTurno(plano.normalized))
+                else if (EsperarTurno(plano.normalized) && _bloqueado < 3f)
                 {
-                    _bloqueado += dt; // hace fila detrás de otro NPC
+                    _bloqueado += dt; // hace fila detrás de otro NPC; a los 3 s sigue para no atascarse
                 }
                 else
                 {
-                    _bloqueado = 0f;
+                    if (!EsperarTurno(plano.normalized)) _bloqueado = 0f;
                     Vector3 dir = RodearJugador(pos, plano.normalized);
                     pos += dir * paso;
                     pos.y = Suelo(pos, meta.y);
@@ -183,9 +184,8 @@ namespace URBIS.NPC
         bool EsperarTurno(Vector3 dir)
         {
             Vector3 pos = transform.position;
-            if (_bloqueado > 3f) return false;
             foreach (var o in Todos)
-                if (o != this && Delante(o.transform.position, pos, dir, 0.75f)
+                if (o != this && Delante(o.transform.position, pos, dir, 0.6f)
                     && (!o.Caminando || Todos.IndexOf(o) < Todos.IndexOf(this))) return true;
             return false;
         }
@@ -254,6 +254,20 @@ namespace URBIS.NPC
             _pose.SetHumanPose(ref _hp);
             transform.SetPositionAndRotation(p, r);
             AlinearCuerpo();
+        }
+
+        /// <summary>Con animaciones reales (o la de la silla): gira la cabeza hacia el jugador cuando le habla y está cerca.</summary>
+        void OnAnimatorIK(int capa)
+        {
+            float peso = 0f;
+            if (_mirar && !Caminando && _camara != null)
+            {
+                Vector3 v = _camara.position - transform.position; v.y = 0f;
+                if (v.sqrMagnitude < distanciaMirar * distanciaMirar) peso = 0.8f;
+            }
+            _pesoMirada = Mathf.MoveTowards(_pesoMirada, peso, Time.deltaTime * 2f);
+            _anim.SetLookAtWeight(_pesoMirada, 0.15f, 0.8f, 1f, 0.6f);
+            if (_camara != null) _anim.SetLookAtPosition(_camara.position);
         }
 
         /// <summary>

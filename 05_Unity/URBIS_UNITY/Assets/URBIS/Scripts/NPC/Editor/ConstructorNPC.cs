@@ -39,10 +39,13 @@ namespace URBIS.NPC.Editor
                     bool cambiar = mi.animationType != ModelImporterAnimationType.Human;
                     var clips = mi.clipAnimations.Length > 0 ? mi.clipAnimations : mi.defaultClipAnimations;
                     foreach (var c in clips)
-                        if (!c.loopTime || !c.lockRootRotation || !c.lockRootHeightY)
+                        if (!c.loopTime || !c.lockRootRotation || !c.lockRootHeightY || c.lockRootPositionXZ)
                         {
                             c.loopTime = true;
-                            c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true; // la posición la pone NpcUrbis
+                            c.lockRootRotation = c.lockRootHeightY = true;
+                            // XZ sin hornear: si el clip no es "In Place", el avance sale como root motion y se descarta
+                            // (la posición la pone NpcUrbis), así el cuerpo no se adelanta y salta al repetir el ciclo.
+                            c.lockRootPositionXZ = false;
                             cambiar = true;
                         }
                     if (cambiar)
@@ -68,8 +71,28 @@ namespace URBIS.NPC.Editor
             ctrl.CreateBlendTreeInController("Movimiento", out var arbol);
             arbol.blendParameter = "Velocidad";
             arbol.AddChild(reposo, 0f);
-            arbol.AddChild(caminar, 1.25f);
+            arbol.AddChild(caminar, VelocidadNpc);
+            // El ciclo se reproduce al ritmo de 1.25 m/s para que los pies no patinen.
+            float nativa = caminar.averageSpeed.magnitude;
+            if (nativa > 0.3f)
+            {
+                var hijos = arbol.children;
+                hijos[1].timeScale = VelocidadNpc / nativa;
+                arbol.children = hijos;
+            }
+            ActivarIK(ctrl);
             return ctrl;
+        }
+
+        const float VelocidadNpc = 1.25f;
+
+        /// <summary>IK Pass en la capa base: hace falta para las manos en las asas y la mirada al jugador.</summary>
+        static void ActivarIK(AnimatorController ctrl)
+        {
+            var capas = ctrl.layers;
+            capas[0].iKPass = true;
+            ctrl.layers = capas;
+            EditorUtility.SetDirty(ctrl);
         }
 
         [MenuItem("URBIS/NPC/Colocar en escena")]
@@ -95,16 +118,14 @@ namespace URBIS.NPC.Editor
             // los puestos miran a -z (hacia la puerta, z = -7.93). Punto de encuentro al oeste (-68.5, 0, -17).
             var aparte       = P("Companera_Apartada", -21.9f, 9f, -6.5f, 200f);
             var puertaLado   = P("Puerta_Lado_Docente", -21.3f, 9f, -7.2f, 20f);
-            var puertaMochila= P("Puerta_Companero_Mochila", -20.7f, 9f, -7.3f, 330f);
+            var puertaMochila= P("Puerta_Companero_Mochila", -20.9f, 9f, -7.55f, 330f); // pegado al muro: deja libre la puerta
             var pasilloF3    = P("Pasillo_F3", -21.95f, 9f, -3.5f, 180f); // rodea al jugador (puesto en x = -22.6)
             var pasilloF2    = P("Pasillo_F2", -22.4f, 9f, -2.1f, 180f);
-            var pasilloF1    = P("Pasillo_F1", -22.4f, 9f, -0.75f, 180f);
             var pasilloFrente= P("Pasillo_Frente", -22.4f, 9f, -6.6f, 180f);
             var galeria      = P("Galeria_Antes_Gradas", -28.2f, 9f, -19.0f, 160f);
             var reunion1     = P("Reunion_Docente", -70.0f, 0f, -15.8f, 120f);
             var reunion2     = P("Reunion_Companera", -69.6f, 0f, -15.0f, 140f);
             var reunion3     = P("Reunion_Companero", -71.0f, 0f, -16.8f, 100f);
-            var reunion4     = P("Reunion_Estudiante", -70.8f, 0f, -14.6f, 130f);
 
             // C00: el docente recoge la práctica frente a su mesa
             var docente = Npc(raiz, "NPC_04_Docente", -24.1f, 9f, -6.15f, 0f, gestor, rutas);
@@ -124,19 +145,19 @@ namespace URBIS.NPC.Editor
             Paso(mochila, "C06", true, pasilloF2, pasilloFrente, puertaMochila);
             Paso(mochila, "C07", false, reunion3).porRuta = true;
 
-            // Estudiante de la fila del fondo: evacúa con el grupo
-            var estudiante = Npc(raiz, "NPC_06_Estudiante", -24.2f, 9f, -0.75f, 180f, gestor, rutas);
-            // Su FBX viene de espaldas (+z hacia atrás): sin esto camina hacia atrás.
-            estudiante.giroModelo = 180f;
-            estudiante.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
-            var e6 = Paso(estudiante, "C06", false, pasilloF1, reunion4);
-            e6.porRuta = true;
-
             // C08: compañero en silla de ruedas al fondo del pasillo central; espera antes de las gradas
-            var silla = Npc(raiz, "NPC_03_Companero_Movilidad", -22.4f, 9f, -0.3f, 180f, gestor, rutas);
+            var silla = Npc(raiz, "NPC_03_Companero_Movilidad", -22.4f, 9f, -1.35f, 180f, gestor, rutas);
             silla.enSilla = true;
             silla.velocidad = 1.0f;
-            PonerSilla(silla);
+            var asas = PonerSilla(silla);
+
+            // El estudiante es su apoyo: empuja la silla desde el inicio y se queda con él (C09: "queda a cargo de los apoyos").
+            var estudiante = Npc(raiz, "NPC_06_Estudiante", -22.4f, 9f, -0.6f, 180f, gestor, rutas).gameObject;
+            Object.DestroyImmediate(estudiante.GetComponent<NpcUrbis>()); // lo mueve EmpujarSilla, no los pasos del guion
+            var empuja = estudiante.AddComponent<EmpujarSilla>();
+            empuja.silla = silla; empuja.asaIzq = asas[0]; empuja.asaDer = asas[1]; empuja.gestor = gestor;
+            // Con la animación humanoide mira bien sin giro (comprobado en captura; su rig invertido engaña a la medición por hombros).
+            empuja.giroModelo = 0f;
             Paso(silla, "C06", false, galeria).porRuta = true;
             var c08 = Paso(silla, "C08", true, galeria);
             c08.teletransportar = true; // debe estar ahí aunque el jugador llegue antes
@@ -187,7 +208,8 @@ namespace URBIS.NPC.Editor
             return p;
         }
 
-        static void PonerSilla(NpcUrbis npc)
+        /// <summary>Monta la silla bajo el NPC y devuelve las asas { izquierda, derecha } para quien la empuja.</summary>
+        static Transform[] PonerSilla(NpcUrbis npc)
         {
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/URBIS/Modelos/Animaciones/Anim_Sentado_SillaRuedas.fbx");
             foreach (var o in AssetDatabase.LoadAllAssetsAtPath("Assets/URBIS/Modelos/Animaciones/Anim_Sentado_SillaRuedas.fbx"))
@@ -198,19 +220,42 @@ namespace URBIS.NPC.Editor
                 ctrl = AnimatorController.CreateAnimatorControllerAtPath(RutaControlSilla);
                 ctrl.layers[0].stateMachine.AddState("Sentado").motion = clip;
             }
+            ActivarIK(ctrl); // para que gire la cabeza hacia el jugador en C08
             var anim = npc.GetComponent<Animator>();
             anim.runtimeAnimatorController = ctrl;
             var cap = npc.GetComponent<CapsuleCollider>(); // la silla ocupa más que una persona de pie
             cap.center = new Vector3(0f, 0.65f, 0.2f); cap.height = 1.3f; cap.radius = 0.4f;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
+            // Asas (detrás del respaldo, a 0.8 m): las sujeta quien empuja. Izquierda = -x mirando hacia delante.
+            var asaIzq = new GameObject("Asa_Izq").transform; asaIzq.SetParent(npc.transform, false);
+            asaIzq.localPosition = new Vector3(-0.25f, 0.82f, -0.36f);
+            var asaDer = new GameObject("Asa_Der").transform; asaDer.SetParent(npc.transform, false);
+            asaDer.localPosition = new Vector3(0.25f, 0.82f, -0.36f);
+            var asas = new[] { asaIzq, asaDer };
+
             var silla = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/URBIS/Modelos/Mobiliario/MOB_SillaRuedas.fbx");
-            if (silla == null) return;
+            if (silla == null) return asas;
             var s = (GameObject)PrefabUtility.InstantiatePrefab(silla, npc.transform);
             s.name = "SillaRuedas";
             // El pivote de MOB_SillaRuedas está en su centro y atrasado: se apoya en el suelo y el asiento queda bajo los muslos.
             s.transform.localPosition = new Vector3(0f, 0.39f, 0.7f);
             s.transform.localRotation = Quaternion.identity;
+
+            // En el FBX las ruedas grandes están delante (bajo las rodillas) y a 0.28 m del suelo. Van atrás, junto a la
+            // cadera, y apoyadas: centro a la altura de su radio (0.3 m), en z = -0.05 respecto al NPC.
+            var ruedas = new List<Transform>();
+            foreach (var t in s.GetComponentsInChildren<Transform>())
+            {
+                if (t == s.transform || !t.name.Contains("_Rueda")) continue; // la raíz se llama "SillaRuedas"
+                var lp = t.localPosition;
+                t.localPosition = new Vector3(lp.x, 0.30f - 0.39f, -0.05f - 0.7f);
+                ruedas.Add(t);
+            }
+            var giro = npc.gameObject.AddComponent<RuedasSilla>();
+            giro.ruedas = ruedas.ToArray();
+            giro.radio = 0.3f;
+            return asas;
         }
     }
 }
