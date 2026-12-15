@@ -67,7 +67,7 @@ rect(H_X0, H_Y0, H_X1, H_Y1, "#F8FAFC", "#1F2933", lw=2.2, z=1)
 rect(V_X0, V_Y0, V_X1, V_Y1, "#E2E8F0", "#334E68", lw=2.0, z=2)
 ax.plot([V_X0, V_X1], [V_Y0, V_Y1], color="#94A3B8", lw=0.9, ls="--", zorder=2)
 ax.plot([V_X0, V_X1], [V_Y1, V_Y0], color="#94A3B8", lw=0.9, ls="--", zorder=2)
-ax.text(HALL_CX, HALL_CY, "ATRIO CENTRAL\nPOZO 12×12 m\n(P2–P4 antepecho,\nP1 patio baldosa)",
+ax.text(HALL_CX, HALL_CY, "ATRIO CENTRAL\nPOZO 12×12 m\n(Claraboya piramidal,\nP1 patio baldosa)",
         ha="center", va="center", fontsize=8.5, fontweight="bold", color="#334E68",
         bbox=dict(boxstyle="round,pad=0.3", fc="#F8FAFC", ec="#CBD5E1"), zorder=7)
 for k in range(6):
@@ -150,7 +150,7 @@ def draw_core(x_borde, yc, dir_x, tag):
         l_uv(uk, -W_ST/2, uk, -0.13, color="#64748B", lw=0.65, zorder=3)
         l_uv(uk, 0.13, uk, W_ST/2, color="#64748B", lw=0.65, zorder=3)
     r_uv(U_VEST, U_MID, -0.13, 0.13, "#1F2933", "#1F2933", lw=0.5, z=4)
-    l_uv(U_BACK, -W_ST/2, U_BACK, W_ST/2, color="#2563EB", lw=2.6, zorder=5)  # mampara vidrio
+    l_uv(U_BACK, -W_ST/2 + 0.08, U_BACK, W_ST/2 - 0.08, color="#FFFFFF", lw=3.0, zorder=5)  # paso libre abierto sin puerta de vidrio
     tx, ty = p_uv(U_BACK/2, 0.0)
     ax.text(tx, ty, f"Gradas\n{tag}\n6.00 m", ha="center", va="center", fontsize=7.0, fontweight="bold",
             color="#14532D", bbox=dict(boxstyle="round,pad=0.14", fc="white", alpha=0.88, ec="none"), zorder=7)
