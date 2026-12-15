@@ -69,6 +69,12 @@ namespace URBIS.HUD
         public List<string> estadosSoloAccion = new List<string> { "C00" };
         [Tooltip("Opciones (estado/opción) que solo se producen en el escenario y no se muestran como botón.")]
         public List<string> opcionesOcultas = new List<string> { "C04/error" };
+        [Tooltip("Checkpoints cuyas opciones aparecen solo al llegar a su objetivo (ObjetivosRuta). Mientras tanto, el panel indica a dónde ir.")]
+        public List<string> estadosConLlegada = new List<string> { "C09" };
+        [Tooltip("Distancia al objetivo (m) que cuenta como llegada.")]
+        public float radioLlegada = 6f;
+
+        bool _esperandoLlegada;
 
         struct Linea { public string hablante, texto; public float segundos; }
 
@@ -235,6 +241,10 @@ namespace URBIS.HUD
             if (decisionConsigna != null) decisionConsigna.text = estado.Consigna;
 
             bool soloAccion = estadosSoloAccion.Contains(estado.Id);
+            var destino = estadosConLlegada.Contains(estado.Id) && objetivos != null ? objetivos.Actual : null;
+            if (_cabeza == null && Camera.main != null) _cabeza = Camera.main.transform;
+            _esperandoLlegada = destino != null && _cabeza != null && !ObjetivosRuta.Llego(_cabeza.position, destino, radioLlegada);
+            if (_esperandoLlegada) soloAccion = true;
             _idsBotones.Clear();
             int n = 0;
             if (!soloAccion && opciones != null)
@@ -263,6 +273,7 @@ namespace URBIS.HUD
                     ? "Hazlo en el escenario · " + Plataforma.BotonInteractuar
                     : Plataforma.EsVR ? "Apunta y pulsa el gatillo" : (n > 0 ? $"Teclas 1 a {n} o clic" : "");
             if (decisionAyuda != null && _ayudaFija != null) decisionAyuda.text = _ayudaFija;
+            if (decisionAyuda != null && _esperandoLlegada) decisionAyuda.text = "Dirígete a: " + destino.nombre;
 
             panelDecision.SetActive(gestor.EnCurso && (n > 0 || soloAccion));
             AplicarPreferencias(_prefs);
@@ -293,11 +304,14 @@ namespace URBIS.HUD
             if (minimapaPC != null) minimapaPC.SetActive(!Plataforma.EsVR);
             if (panelDecision != null && panelDecision.activeSelf && (!visible || gestor.PausaSilenciosa)) panelDecision.SetActive(false);
             else if (panelDecision != null && !panelDecision.activeSelf && visible && !gestor.Pausada
-                     && gestor.EstadoActual != null && (_idsBotones.Count > 0 || estadosSoloAccion.Contains(gestor.EstadoActual.Id)))
+                     && gestor.EstadoActual != null && (_idsBotones.Count > 0 || _esperandoLlegada || estadosSoloAccion.Contains(gestor.EstadoActual.Id)))
                 panelDecision.SetActive(true);
             if (!visible) return;
 
             float dt = gestor.Pausada ? 0f : Time.deltaTime;
+            if (_esperandoLlegada && _cabeza != null && gestor.EstadoActual != null
+                && ObjetivosRuta.Llego(_cabeza.position, objetivos.Actual, radioLlegada))
+                ConstruirPanel(gestor.EstadoActual, gestor.Motor.OpcionesDelUsuario);
             ActualizarSubtitulos(dt);
             ActualizarAviso();
             ActualizarIndicador();
@@ -352,7 +366,7 @@ namespace URBIS.HUD
             if (_cabeza == null && Camera.main != null) _cabeza = Camera.main.transform;
             if (obj == null || _cabeza == null) { indicador.gameObject.SetActive(false); return; }
 
-            Vector3 haciaObj = obj.punto.position - _cabeza.position; haciaObj.y = 0f;
+            Vector3 haciaObj = objetivos.SiguientePunto(_cabeza.position, obj) - _cabeza.position; haciaObj.y = 0f;
             Vector3 adelante = _cabeza.forward; adelante.y = 0f;
             float angulo = Vector3.SignedAngle(adelante, haciaObj, Vector3.up);
             bool ver = Mathf.Abs(angulo) > anguloIndicador && haciaObj.magnitude > 0.8f;

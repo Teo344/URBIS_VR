@@ -42,6 +42,29 @@ namespace URBIS.Sesion
             }
         }
 
+        /// <summary>Altura aproximada de los ojos sobre el suelo: pasa de la cámara a la planta en la que está el jugador.</summary>
+        public const float AlturaOjos = 1.6f;
+
+        public static Vector3 Pies(Vector3 cabeza) => cabeza - Vector3.up * AlturaOjos;
+
+        readonly List<Vector3> _tmp = new List<Vector3>();
+
+        /// <summary>Siguiente punto de la ruta hacia el objetivo (para el indicador: no señala a través de muros ni pisos).</summary>
+        public Vector3 SiguientePunto(Vector3 cabeza, Objetivo objetivo)
+        {
+            if (!objetivo.mostrarRuta) return objetivo.punto.position;
+            TramoHasta(Pies(cabeza), objetivo, _tmp);
+            return _tmp.Count > 1 ? _tmp[1] : objetivo.punto.position;
+        }
+
+        /// <summary>El jugador está en la misma planta que el objetivo y a menos de <paramref name="radio"/> m.</summary>
+        public static bool Llego(Vector3 cabeza, Objetivo objetivo, float radio)
+        {
+            if (objetivo == null || objetivo.punto == null) return false;
+            Vector3 p = Pies(cabeza), q = objetivo.punto.position;
+            return Mathf.Abs(p.y - q.y) < 2.5f && (new Vector2(p.x - q.x, p.z - q.z)).sqrMagnitude < radio * radio;
+        }
+
         /// <summary>
         /// Puntos de la ruta desde <paramref name="desde"/> hasta el objetivo, siguiendo los nodos de ruta_modelo.
         /// </summary>

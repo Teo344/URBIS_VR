@@ -44,7 +44,20 @@
     },
     "EXTERIOR": {
       "zona": "Descenso y reunión",
-      "nodos": [],
+      "nodos": [
+        "Nav_SE_Descanso_75",
+        "Nav_SE_P3_Llegada",
+        "Nav_SE_P3_Bajada",
+        "Nav_SE_Descanso_45",
+        "Nav_SE_P2_Llegada",
+        "Nav_SE_P2_Bajada",
+        "Nav_SE_Descanso_15",
+        "Nav_BloqueD_Pasillo",
+        "Nav_BloqueD_Salida",
+        "Nav_Rampa_Pie",
+        "Nav_Vereda_Encuentro",
+        "Nav_Punto_Reunion"
+      ],
       "estado": "pendiente_validacion"
     },
     "CIERRE": {
@@ -67,7 +80,19 @@
     "Nav_Hall_Sur_G400",
     "Nav_Hall_Sur_Mid",
     "Nav_Hall_SE_Esquina",
-    "Nav_Gradas_SE_Bajada"
+    "Nav_Gradas_SE_Bajada",
+    "Nav_SE_Descanso_75",
+    "Nav_SE_P3_Llegada",
+    "Nav_SE_P3_Bajada",
+    "Nav_SE_Descanso_45",
+    "Nav_SE_P2_Llegada",
+    "Nav_SE_P2_Bajada",
+    "Nav_SE_Descanso_15",
+    "Nav_BloqueD_Pasillo",
+    "Nav_BloqueD_Salida",
+    "Nav_Rampa_Pie",
+    "Nav_Vereda_Encuentro",
+    "Nav_Punto_Reunion"
   ],
   "configuracion_inicial": {
     "practica_autorizada": false,

@@ -39,8 +39,6 @@ namespace URBIS.HUD
         public Vector2 mundoMin = new Vector2(-38f, -41f);
         [Tooltip("Lado del área cuadrada que cubre la imagen, en metros.")]
         public float ladoMundo = 42f;
-        [Tooltip("Planta que muestra este mapa (altura del suelo).")]
-        public float alturaPlanta = 9f;
 
         [Header("Vistas")]
         public VistaMapa esquina;
@@ -121,7 +119,7 @@ namespace URBIS.HUD
             Vector3 p = _cabeza.position;
             float rumbo = _cabeza.eulerAngles.y;
             var objetivo = gestor.MuestraPistas && objetivos != null ? objetivos.Actual : null;
-            if (objetivo != null && objetivo.mostrarRuta) objetivos.TramoHasta(new Vector3(p.x, alturaPlanta, p.z), objetivo, _tramo);
+            if (objetivo != null && objetivo.mostrarRuta) objetivos.TramoHasta(ObjetivosRuta.Pies(p), objetivo, _tramo);
             else _tramo.Clear();
 
             Actualizar(esquina, p, rumbo, objetivo);

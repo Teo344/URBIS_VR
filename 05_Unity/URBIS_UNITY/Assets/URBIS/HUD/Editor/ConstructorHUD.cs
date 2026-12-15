@@ -363,7 +363,7 @@ namespace URBIS.HUD.Editor
                 new ObjetivosRuta.Objetivo { estado = "C06", punto = N("Nav_G402_Puerta_Pasillo"), nombre = "Umbral de la puerta" },
                 new ObjetivosRuta.Objetivo { estado = "C07", punto = N("Nav_Pasillo_06"), nombre = "Pasillo hacia G-400" },
                 new ObjetivosRuta.Objetivo { estado = "C08", punto = N("Nav_Hall_Sur_G400"), nombre = "Galería sur" },
-                new ObjetivosRuta.Objetivo { estado = "C09", punto = N("Nav_Gradas_SE_Bajada"), nombre = "Gradas SE" },
+                new ObjetivosRuta.Objetivo { estado = "C09", punto = N("Nav_Punto_Reunion"), nombre = "Punto de encuentro" },
             };
             EditorUtility.SetDirty(obj);
         }
