@@ -318,6 +318,7 @@ namespace URBIS.HUD.Editor
 
             // Acciones de G402
             ConfigurarAcciones(gestor);
+            ConfigurarTutorialYContraste();
 
             var es = Object.FindAnyObjectByType<EventSystem>();
             var modulo = es != null ? es.GetComponent<XRUIInputModule>() : null;
@@ -444,6 +445,81 @@ namespace URBIS.HUD.Editor
             a4.gestor = gestor; a4.estado = "C06"; a4.opcion = "volver"; a4.activacion = AccionCheckpoint.Activacion.Seleccionar;
             a4.etiqueta = "Volver por la mochila";
             a4.resaltado = MarcoResaltado(mochila.transform, new Vector2(0.42f, 0.5f), 0.16f, 0.02f);
+        }
+
+        /// <summary>Tutorial de orientación (círculo en el suelo y panel en la pizarra) y contornos del alto contraste.</summary>
+        [MenuItem("URBIS/HUD/Tutorial y alto contraste")]
+        public static void ConfigurarTutorialYContraste()
+        {
+            var gestor = Object.FindAnyObjectByType<GestorSesion>();
+            var hud = Object.FindAnyObjectByType<HudUrbis>();
+            if (gestor == null || hud == null) { Debug.LogError("[ConstructorHUD] Faltan GestorSesion o HUD_Urbis: usa primero Configurar escena."); return; }
+            int capa = AsegurarCapa(CapaAcciones);
+            var padre = GameObject.Find("Interactivos");
+            foreach (var n in new[] { "Tutorial_Orientacion", "Resaltado_Contraste" })
+            {
+                var v = GameObject.Find(n);
+                if (v != null) Undo.DestroyObjectImmediate(v);
+            }
+            const string verde = "Assets/URBIS/HUD/Arte/M_Resaltado.mat";
+
+            var raiz = new GameObject("Tutorial_Orientacion");
+            Undo.RegisterCreatedObjectUndo(raiz, "Tutorial");
+            raiz.transform.SetParent(padre != null ? padre.transform : null, true);
+            var tutorial = raiz.AddComponent<TutorialOrientacion>();
+            tutorial.gestor = gestor; tutorial.hud = hud; tutorial.minimapa = hud.GetComponent<Minimapa>();
+
+            // Paso 2 · círculo verde en el pasillo central del aula, 2,4 m delante del punto de partida
+            var marcador = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            marcador.name = "Tutorial_Marcador";
+            Object.DestroyImmediate(marcador.GetComponent<Collider>());
+            marcador.transform.SetParent(raiz.transform, false);
+            marcador.transform.position = new Vector3(-22.6f, 9.01f, -5.9f);
+            marcador.transform.localScale = new Vector3(0.9f, 0.005f, 0.9f);
+            var rm = marcador.GetComponent<MeshRenderer>();
+            rm.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(verde);
+            rm.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            tutorial.marcador = marcador;
+
+            // Paso 3 · panel verde sobre la pizarra (z = -7.84), mirando al aula
+            var panel = Seleccionable("Tutorial_Panel", raiz, new Vector3(-22.6f, 10.4f, -7.80f), Quaternion.identity, new Vector3(0.6f, 0.45f, 0.1f), capa);
+            Pieza(panel.transform, Vector3.zero, new Vector3(0.5f, 0.35f, 0.02f), verde);
+            var accion = panel.AddComponent<AccionCheckpoint>();
+            accion.gestor = gestor; accion.sinGuion = true; accion.activacion = AccionCheckpoint.Activacion.Seleccionar;
+            accion.etiqueta = "Señalar el panel";
+            accion.resaltado = MarcoResaltado(panel.transform, new Vector2(0.6f, 0.45f), 0.03f, 0.02f);
+            tutorial.objetivo = accion;
+            marcador.SetActive(false); panel.SetActive(false);
+            gestor.tutorial = tutorial;
+            EditorUtility.SetDirty(gestor);
+
+            // Alto contraste: salidas en verde, extintores en rojo, alarmas en ámbar
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(RutaArte + "M_Contraste.mat");
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                mat.SetColor("_BaseColor", Color.white);
+                AssetDatabase.CreateAsset(mat, RutaArte + "M_Contraste.mat");
+            }
+            var rc = new GameObject("Resaltado_Contraste").AddComponent<ResaltadoContraste>();
+            Undo.RegisterCreatedObjectUndo(rc.gameObject, "Contraste");
+            rc.gestor = gestor; rc.material = mat;
+            var salida = new Color(0.2f, 1f, 0.45f); var extintor = new Color(1f, 0.15f, 0.15f); var alarma = new Color(1f, 0.75f, 0.1f);
+            void Agregar(string ruta, Color c)
+            {
+                var go = GameObject.Find(ruta);
+                if (go == null) { Debug.LogWarning("[ConstructorHUD] Contraste: no se encontró " + ruta); return; }
+                rc.objetivos.Add(new ResaltadoContraste.Objetivo { objeto = go.transform, color = c });
+            }
+            Agregar("LAB_Piso_Edificio/Puerta_G402", salida);
+            Agregar("Salida_Hoja_Der_Abierta", salida);
+            Agregar("Salida_Hoja_Izq_Cerrada", salida);
+            Agregar("Extintor_G402", extintor);
+            Agregar("INT_Extintor_PQS", extintor);
+            Agregar("Accion_C01_PulsadorAlarma", alarma);
+            foreach (var e in new[] { "Estrobo_G402", "Estrobo_Pasillo", "Estrobo_Galeria_Sur", "Estrobo_Gradas_SE" })
+                Agregar(e, alarma);
+            EditorSceneManager.MarkSceneDirty(gestor.gameObject.scene);
         }
 
         static GameObject Seleccionable(string nombre, GameObject padre, Vector3 pos, Quaternion rot, Vector3 tam, int capa)

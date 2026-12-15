@@ -34,6 +34,8 @@ namespace URBIS.Sesion
 
         [Header("Escena")]
         public MenuUrbis menu;
+        [Tooltip("Tutorial de orientación: se abre con «Practicar controles» y antes de la primera sesión.")]
+        public HUD.TutorialOrientacion tutorial;
         public FocoIncendio foco;
         public AlarmaIncendio alarma;
         [Tooltip("Estado en el que aparece el humo de la regleta.")]
@@ -73,6 +75,10 @@ namespace URBIS.Sesion
         public ModoSesion Modo => Motor?.Modo ?? ModoSesion.Aprendizaje;
         public bool EnCurso => Motor != null && Motor.Activa && !Motor.Cerrada;
         public bool Pausada => Motor != null && Motor.Pausada;
+        /// <summary>El tutorial de orientación está en marcha (sin sesión: el jugador puede moverse y usar el mapa).</summary>
+        public bool EnTutorial { get; set; }
+        /// <summary>El jugador puede moverse e interactuar: sesión en curso sin pausa, o tutorial.</summary>
+        public bool Jugable => EnTutorial || (EnCurso && !Pausada);
         public bool MuestraPistas => Modo == ModoSesion.Aprendizaje;
         public TimeSpan TiempoActivo => TimeSpan.FromSeconds(_tiempoActivo);
         public Preferencias Preferencias { get; private set; } = new Preferencias();
@@ -241,7 +247,14 @@ namespace URBIS.Sesion
 
         // ---------------------------------------------------------------- menú
 
-        void IniciarDesdeMenu(Menus.Modo modo) => Iniciar(modo == Menus.Modo.Evaluacion ? ModoSesion.Evaluacion : ModoSesion.Aprendizaje);
+        void IniciarDesdeMenu(Menus.Modo modo)
+        {
+            var m = modo == Menus.Modo.Evaluacion ? ModoSesion.Evaluacion : ModoSesion.Aprendizaje;
+            // Fase 1 del 1P (orientación): la primera vez se practican los controles antes del incendio.
+            if (tutorial != null && tutorial.antesDeLaPrimeraSesion && !tutorial.Completado)
+                tutorial.Ejecutar(() => Iniciar(m), "Comenzar la simulación");
+            else Iniciar(m);
+        }
 
         void SalirAlInicio()
         {

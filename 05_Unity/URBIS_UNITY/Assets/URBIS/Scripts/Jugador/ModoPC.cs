@@ -162,7 +162,7 @@ namespace URBIS.Jugador
         }
 
         /// <summary>Hay sesión en curso y no está en pausa (o no hay gestor, para pruebas sueltas).</summary>
-        bool PuedeControlar => gestor == null || (gestor.EnCurso && !gestor.Pausada);
+        bool PuedeControlar => gestor == null || gestor.Jugable;
 
         float AlturaObjetivo
         {

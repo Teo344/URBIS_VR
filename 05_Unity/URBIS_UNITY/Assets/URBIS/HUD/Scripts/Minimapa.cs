@@ -99,7 +99,7 @@ namespace URBIS.HUD
 
         public void Abrir()
         {
-            if (gestor == null || !gestor.EnCurso || CompletoAbierto) return;
+            if (gestor == null || !(gestor.EnCurso || gestor.EnTutorial) || CompletoAbierto) return;
             if (gestor.Pausada && !gestor.PausaSilenciosa) return; // el menú de pausa está abierto
             gestor.PausarSinMenu();
             panelCompleto.SetActive(true);
@@ -228,7 +228,7 @@ namespace URBIS.HUD
         {
             if (!Plataforma.EsVR || muneca == null || muneca.mascara == null) return;
             if (transformMuneca == null) transformMuneca = muneca.mascara;
-            if (CompletoAbierto || !gestor.EnCurso || gestor.Pausada) { _mirandoMuneca = 0f; return; }
+            if (CompletoAbierto || !gestor.Jugable) { _mirandoMuneca = 0f; return; }
 
             Vector3 haciaMuneca = transformMuneca.position - _cabeza.position;
             bool cerca = haciaMuneca.magnitude < distanciaMuneca;

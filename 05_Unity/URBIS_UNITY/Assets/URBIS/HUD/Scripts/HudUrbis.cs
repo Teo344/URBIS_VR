@@ -55,6 +55,9 @@ namespace URBIS.HUD
         public Text subtituloSonido;
         public Text subtituloLinea;
         public string sonidoHumo = "[chisporroteo junto a la mesa]";
+        [Tooltip("Subtítulo continuo mientras el fuego está cerca, con la dirección desde la que suena (accesibilidad auditiva).")]
+        public string sonidoFuego = "[fuego crepitando]";
+        public float distanciaSonidoFuego = 12f;
 
         [Header("3 · Panel de decisión")]
         public GameObject panelDecision;
@@ -164,16 +167,71 @@ namespace URBIS.HUD
 
         void AlCambiarEtapa(EtapaFuego etapa)
         {
-            if (etapa == EtapaFuego.Humo && _ultimaEtapa == EtapaFuego.Apagado) Sonido(sonidoHumo);
+            if (etapa == EtapaFuego.Humo && _ultimaEtapa == EtapaFuego.Apagado) Sonido(sonidoHumo, foco.transform);
             _ultimaEtapa = etapa;
         }
 
-        /// <summary>Subtítulo de sonido entre corchetes (ej. "[descarga del extintor]").</summary>
-        public void Sonido(string texto)
+        /// <summary>Subtítulo de sonido entre corchetes (ej. "[descarga del extintor]").
+        /// Con <paramref name="origen"/> añade desde dónde suena (a tu izquierda, detrás de ti…).</summary>
+        public void Sonido(string texto, Transform origen = null)
         {
             if (subtituloSonido == null) return;
-            subtituloSonido.text = texto;
+            _textoSonido = texto;
+            _origenSonido = origen;
             _restanteSonido = 4f;
+        }
+
+        string _textoSonido;
+        Transform _origenSonido;
+
+        /// <summary>"a tu izquierda · 4 m" respecto a la cabeza del jugador.</summary>
+        string Direccion(Vector3 punto)
+        {
+            if (_cabeza == null) return "";
+            Vector3 hacia = punto - _cabeza.position; hacia.y = 0f;
+            Vector3 adelante = _cabeza.forward; adelante.y = 0f;
+            float a = Vector3.SignedAngle(adelante, hacia, Vector3.up);
+            string lado = Mathf.Abs(a) < 35f ? "delante de ti" : Mathf.Abs(a) > 145f ? "detrás de ti" : a > 0f ? "a tu derecha" : "a tu izquierda";
+            return $"{lado} · {Mathf.RoundToInt(hacia.magnitude)} m";
+        }
+
+        // ---------------------------------------------------------------- tutorial de orientación
+
+        System.Action<int> _alPulsarTutorial;
+
+        /// <summary>Usa el panel de decisión para un paso del tutorial (sin sesión en curso).</summary>
+        public void MostrarTutorial(string etiqueta, string consigna, string ayuda, string[] botones, System.Action<int> alPulsar)
+        {
+            if (panelDecision == null) return;
+            _alPulsarTutorial = alPulsar;
+            if (estadoTexto != null) estadoTexto.text = "Orientación · Aula G402";
+            if (decisionEtiqueta != null) decisionEtiqueta.text = etiqueta;
+            if (decisionConsigna != null) decisionConsigna.text = consigna;
+            if (decisionPista != null) decisionPista.SetActive(false);
+            _idsBotones.Clear();
+            for (int i = 0; i < botones.Length; i++)
+            {
+                var b = Boton(i);
+                EtiquetaDe(b).text = botones[i];
+                var numero = b.transform.Find("Numero/Texto");
+                if (numero != null) numero.GetComponent<Text>().text = (i + 1).ToString();
+                int indice = i;
+                b.onClick.RemoveAllListeners();
+                b.onClick.AddListener(() => _alPulsarTutorial?.Invoke(indice));
+                b.gameObject.SetActive(true);
+                _idsBotones.Add(botones[i]);
+            }
+            for (int i = botones.Length; i < _botones.Count; i++) _botones[i].gameObject.SetActive(false);
+            if (decisionAyuda != null) decisionAyuda.text = ayuda;
+            panelDecision.SetActive(true);
+            AplicarPreferencias(_prefs);
+        }
+
+        public void OcultarTutorial()
+        {
+            _alPulsarTutorial = null;
+            _idsBotones.Clear();
+            if (panelDecision != null) panelDecision.SetActive(false);
         }
 
         /// <summary>Mensaje breve en la tarjeta de retroalimentación (indicaciones del escenario, ej. el extintor).</summary>
@@ -218,6 +276,7 @@ namespace URBIS.HUD
             {
                 string modo = gestor.Modo == ModoSesion.Evaluacion ? "Evaluación" : "Aprendizaje";
                 estadoTexto.text = $"{modo} · {LugarCorto(estado.Lugar)}";
+                _segundoMostrado = -1; // en Evaluación el siguiente frame vuelve a añadir el tiempo
             }
             if (ayudaTexto != null)
                 ayudaTexto.text = Plataforma.EsVR
@@ -260,7 +319,7 @@ namespace URBIS.HUD
                 {
                     if (opcionesOcultas.Contains(estado.Id + "/" + o.Id)) continue;
                     var b = Boton(n);
-                    b.GetComponentInChildren<Text>(true).text = o.Texto;
+                    EtiquetaDe(b).text = o.Texto;
                     var numero = b.transform.Find("Numero/Texto");
                     if (numero != null) numero.GetComponent<Text>().text = (n + 1).ToString();
                     string id = o.Id;
@@ -300,11 +359,32 @@ namespace URBIS.HUD
             return _botones[i];
         }
 
+        /// <summary>El texto de la opción ("Etiqueta"); el primer Text del botón es el número.</summary>
+        static Text EtiquetaDe(Button b)
+        {
+            Text ultimo = null;
+            foreach (var t in b.GetComponentsInChildren<Text>(true))
+            {
+                if (t.name == "Etiqueta") return t;
+                ultimo = t;
+            }
+            return ultimo;
+        }
+
         // ---------------------------------------------------------------- cada frame
 
         void Update()
         {
             if (gestor == null) return;
+            if (_alPulsarTutorial != null)
+            {
+                // Tutorial: solo el panel con su paso; nada del guion (aviso, indicador, subtítulos).
+                if (raizVista != null && !raizVista.activeSelf) raizVista.SetActive(true);
+                if (minimapaPC != null) minimapaPC.SetActive(!Plataforma.EsVR);
+                if (_cabeza == null && Camera.main != null) _cabeza = Camera.main.transform;
+                TeclasNumericas();
+                return;
+            }
             bool enCurso = gestor.EnCurso;
             bool menuAbierto = gestor.Pausada && !gestor.PausaSilenciosa;
             bool visible = enCurso && !menuAbierto;
@@ -321,6 +401,7 @@ namespace URBIS.HUD
                 && ObjetivosRuta.Llego(_cabeza.position, objetivos.Actual, radioLlegada))
                 ConstruirPanel(gestor.EstadoActual, gestor.Motor.OpcionesDelUsuario);
             ActualizarSubtitulos(dt);
+            ActualizarTiempo();
             ActualizarAviso();
             ActualizarIndicador();
 
@@ -342,9 +423,30 @@ namespace URBIS.HUD
 
             bool linea = _restanteLinea > 0f;
             bool sonido = _restanteSonido > 0f;
+            if (sonido)
+                subtituloSonido.text = _origenSonido != null ? $"{_textoSonido}  {Direccion(_origenSonido.position)}" : _textoSonido;
+            else if (foco != null && foco.Encendido && _cabeza != null
+                     && (foco.transform.position - _cabeza.position).sqrMagnitude < distanciaSonidoFuego * distanciaSonidoFuego)
+            {
+                // Mientras el fuego suena cerca, el subtítulo indica siempre desde dónde (no solo al aparecer).
+                subtituloSonido.text = $"{sonidoFuego}  {Direccion(foco.transform.position)}";
+                sonido = true;
+            }
             subtituloLinea.gameObject.SetActive(linea);
             subtituloSonido.gameObject.SetActive(sonido);
             subtitulos.SetActive(_prefs.subtitulos && (linea || sonido));
+        }
+
+        int _segundoMostrado = -1;
+
+        /// <summary>En Evaluación el tiempo activo (sin pausas) se ve en la barra de estado.</summary>
+        void ActualizarTiempo()
+        {
+            if (estadoTexto == null || gestor.Modo != ModoSesion.Evaluacion || gestor.EstadoActual == null) return;
+            int s = (int)gestor.TiempoActivo.TotalSeconds;
+            if (s == _segundoMostrado) return;
+            _segundoMostrado = s;
+            estadoTexto.text = $"Evaluación · {LugarCorto(gestor.EstadoActual.Lugar)} · Tiempo {s / 60:00}:{s % 60:00}";
         }
 
         void ActualizarAviso()
@@ -404,7 +506,8 @@ namespace URBIS.HUD
                 var numpad = kb[(Key)((int)Key.Numpad1 + i)];
                 if ((tecla != null && tecla.wasPressedThisFrame) || (numpad != null && numpad.wasPressedThisFrame))
                 {
-                    gestor.Elegir(_idsBotones[i]);
+                    if (_alPulsarTutorial != null) _alPulsarTutorial(i);
+                    else gestor.Elegir(_idsBotones[i]);
                     return;
                 }
             }

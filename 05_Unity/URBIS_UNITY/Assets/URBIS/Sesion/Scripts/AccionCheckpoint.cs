@@ -51,7 +51,10 @@ namespace URBIS.Sesion
         /// <summary>Id especial: retirada anticipada (evacuar_ya) desde C02–C05, sin importar el checkpoint.</summary>
         public const string EvacuarYa = "evacuar_ya";
 
-        public bool Disponible => gestor != null && (opcion == EvacuarYa
+        [Tooltip("No elige nada del guion: mientras esté activa solo dispara alDisparar (ej. el objetivo del tutorial de orientación).")]
+        public bool sinGuion;
+
+        public bool Disponible => sinGuion ? isActiveAndEnabled : gestor != null && (opcion == EvacuarYa
             ? gestor.Motor != null && gestor.Motor.PuedeEvacuarYa
             : gestor.PuedeElegir(estado, opcion));
 
@@ -124,6 +127,7 @@ namespace URBIS.Sesion
         /// <summary>Elige la opción si el checkpoint actual lo permite. Úsalo también desde otros scripts o eventos.</summary>
         public void Disparar()
         {
+            if (sinGuion) { alDisparar?.Invoke(); return; }
             if (gestor == null) return;
             bool hecho = opcion == EvacuarYa ? gestor.Motor.PuedeEvacuarYa && gestor.EvacuarYa() : gestor.Elegir(estado, opcion);
             if (hecho) alDisparar?.Invoke();
@@ -131,7 +135,9 @@ namespace URBIS.Sesion
 
         void ActualizarResaltado()
         {
-            if (resaltado == null || gestor == null) return;
+            if (resaltado == null) return;
+            if (sinGuion) { resaltado.SetActive(true); return; }
+            if (gestor == null) return;
             resaltado.SetActive(Disponible && (!resaltarSoloEnAprendizaje || gestor.MuestraPistas));
         }
     }
