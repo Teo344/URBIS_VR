@@ -391,7 +391,7 @@ namespace URBIS.HUD.Editor
             Physics.IgnoreLayerCollision(capa, 0, true);
 
             var padre = GameObject.Find("Interactivos");
-            foreach (var n in new[] { "Accion_C00_SenalarPuerta", "Accion_EvacuarYa_PuertaG402", "Accion_C06_CruzarUmbral" })
+            foreach (var n in new[] { "Accion_C00_SenalarPuerta", "Accion_EvacuarYa_PuertaG402", "Accion_C06_CruzarUmbral", "Accion_C01_PulsadorAlarma", "Accion_C06_Mochila" })
             {
                 var v = GameObject.Find(n);
                 if (v != null) Undo.DestroyObjectImmediate(v);
@@ -421,6 +421,52 @@ namespace URBIS.HUD.Editor
             var umbral = Volumen("Accion_C06_CruzarUmbral", padre, centro + new Vector3(0, 0, -0.9f), new Vector3(1.6f, 2.4f, 0.6f), capa);
             var a2 = umbral.AddComponent<AccionCheckpoint>();
             a2.gestor = gestor; a2.estado = "C06"; a2.opcion = "dejar"; a2.activacion = AccionCheckpoint.Activacion.EntrarEnVolumen;
+
+            // C01 · Pulsador de alarma junto a la puerta (muro interior, z = -7.855) = avisar y dar la alarma
+            var pulsador = Seleccionable("Accion_C01_PulsadorAlarma", padre, new Vector3(-20.62f, 10.4f, -7.83f), Quaternion.identity, new Vector3(0.2f, 0.2f, 0.1f), capa);
+            const string rojo = "Assets/URBIS/Modelos/Materiales/M_Estrobo_Carcasa.mat";
+            Pieza(pulsador.transform, Vector3.zero, new Vector3(0.12f, 0.12f, 0.05f), rojo);
+            Pieza(pulsador.transform, new Vector3(0, 0, 0.026f), new Vector3(0.07f, 0.07f, 0.004f), "Assets/URBIS/Modelos/Materiales/M_Estrobo_Lente.mat");
+            Pieza(pulsador.transform, new Vector3(0, 0, 0.03f), new Vector3(0.03f, 0.03f, 0.006f), rojo);
+            var a3 = pulsador.AddComponent<AccionCheckpoint>();
+            a3.gestor = gestor; a3.estado = "C01"; a3.opcion = "avisar"; a3.activacion = AccionCheckpoint.Activacion.Seleccionar;
+            a3.etiqueta = "Activar el pulsador de alarma";
+            a3.resaltado = MarcoResaltado(pulsador.transform, new Vector2(0.18f, 0.18f), 0.04f, 0.015f);
+
+            // C06 · Mochila en el suelo junto a la mesa F4 (bajo el monitor), visible desde la puerta = volver por ella
+            var mochila = Seleccionable("Accion_C06_Mochila", padre, new Vector3(-20.0f, 9.2f, -6.0f), Quaternion.Euler(0, 180f, 0), new Vector3(0.4f, 0.45f, 0.3f), capa);
+            const string tela = "Assets/URBIS/Modelos/Materiales/M_Mochila.mat";
+            Pieza(mochila.transform, Vector3.zero, new Vector3(0.32f, 0.4f, 0.18f), tela);
+            Pieza(mochila.transform, new Vector3(0, -0.07f, 0.11f), new Vector3(0.24f, 0.17f, 0.05f), tela);
+            Pieza(mochila.transform, new Vector3(0, 0.215f, 0), new Vector3(0.1f, 0.03f, 0.03f), tela);
+            var a4 = mochila.AddComponent<AccionCheckpoint>();
+            a4.gestor = gestor; a4.estado = "C06"; a4.opcion = "volver"; a4.activacion = AccionCheckpoint.Activacion.Seleccionar;
+            a4.etiqueta = "Volver por la mochila";
+            a4.resaltado = MarcoResaltado(mochila.transform, new Vector2(0.42f, 0.5f), 0.16f, 0.02f);
+        }
+
+        static GameObject Seleccionable(string nombre, GameObject padre, Vector3 pos, Quaternion rot, Vector3 tam, int capa)
+        {
+            var go = new GameObject(nombre);
+            Undo.RegisterCreatedObjectUndo(go, "Accion");
+            go.transform.SetParent(padre != null ? padre.transform : null, true);
+            go.transform.SetPositionAndRotation(pos, rot);
+            go.layer = capa;
+            go.AddComponent<BoxCollider>().size = tam;
+            go.AddComponent<XRSimpleInteractable>();
+            return go;
+        }
+
+        /// <summary>Cubo visual sin collider (el collider del padre recibe el rayo).</summary>
+        static void Pieza(Transform padre, Vector3 pos, Vector3 esc, string rutaMat)
+        {
+            var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(c.GetComponent<Collider>());
+            c.transform.SetParent(padre, false);
+            c.transform.localPosition = pos; c.transform.localScale = esc;
+            var r = c.GetComponent<MeshRenderer>();
+            r.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(rutaMat);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         static GameObject Volumen(string nombre, GameObject padre, Vector3 centro, Vector3 tam, int capa)
@@ -435,7 +481,7 @@ namespace URBIS.HUD.Editor
         }
 
         /// <summary>Marco verde alrededor de la puerta (sin colliders) para el resaltado en Aprendizaje.</summary>
-        static GameObject MarcoResaltado(Transform padre, Vector2 tam)
+        static GameObject MarcoResaltado(Transform padre, Vector2 tam, float z = 0.16f, float g = 0.05f)
         {
             var raiz = new GameObject("Resaltado");
             raiz.transform.SetParent(padre, false);
@@ -448,7 +494,6 @@ namespace URBIS.HUD.Editor
                 mat.color = EstiloUrbis.Resalte;
                 AssetDatabase.CreateAsset(mat, "Assets/URBIS/HUD/Arte/M_Resaltado.mat");
             }
-            float g = 0.05f;
             void Barra(string n, Vector3 pos, Vector3 esc)
             {
                 var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -459,10 +504,10 @@ namespace URBIS.HUD.Editor
                 b.GetComponent<MeshRenderer>().sharedMaterial = mat;
                 b.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            Barra("Arriba", new Vector3(0, tam.y / 2, 0.16f), new Vector3(tam.x + g, g, g));
-            Barra("Abajo", new Vector3(0, -tam.y / 2 + 0.02f, 0.16f), new Vector3(tam.x + g, g * 0.6f, g));
-            Barra("Izquierda", new Vector3(-tam.x / 2, 0, 0.16f), new Vector3(g, tam.y, g));
-            Barra("Derecha", new Vector3(tam.x / 2, 0, 0.16f), new Vector3(g, tam.y, g));
+            Barra("Arriba", new Vector3(0, tam.y / 2, z), new Vector3(tam.x + g, g, g));
+            Barra("Abajo", new Vector3(0, -tam.y / 2 + 0.02f, z), new Vector3(tam.x + g, g * 0.6f, g));
+            Barra("Izquierda", new Vector3(-tam.x / 2, 0, z), new Vector3(g, tam.y, g));
+            Barra("Derecha", new Vector3(tam.x / 2, 0, z), new Vector3(g, tam.y, g));
             raiz.SetActive(false);
             return raiz;
         }
