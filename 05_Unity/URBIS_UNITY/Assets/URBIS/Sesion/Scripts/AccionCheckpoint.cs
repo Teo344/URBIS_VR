@@ -28,6 +28,9 @@ namespace URBIS.Sesion
         [Header("Volumen")]
         [Tooltip("Collider que delimita el volumen (si se deja vacío, el de este objeto). No necesita ser trigger.")]
         public Collider volumen;
+        [Tooltip("Segundos que la acción debe estar disponible antes de que el volumen cuente. Evita que dos volúmenes " +
+                 "seguidos encadenen checkpoints sin que el estudiante vea la decisión (ej. salir del aula y cruzar el umbral de C06).")]
+        public float esperaMinima;
 
         [Header("Señalización")]
         [Tooltip("Contorno, brillo o icono que se muestra cuando la acción está disponible.")]
@@ -43,6 +46,7 @@ namespace URBIS.Sesion
 
         XRBaseInteractable _interactable;
         Transform _cabeza;
+        float _disponibleDesde = -1f;
 
         /// <summary>Id especial: retirada anticipada (evacuar_ya) desde C02–C05, sin importar el checkpoint.</summary>
         public const string EvacuarYa = "evacuar_ya";
@@ -104,7 +108,11 @@ namespace URBIS.Sesion
 
         void Update()
         {
-            if (activacion != Activacion.EntrarEnVolumen || volumen == null || !Disponible) return;
+            if (activacion != Activacion.EntrarEnVolumen || volumen == null) return;
+            // En pausa no se puede elegir, así que la espera también vuelve a empezar al reanudar.
+            if (!Disponible) { _disponibleDesde = -1f; return; }
+            if (_disponibleDesde < 0f) _disponibleDesde = Time.time;
+            if (Time.time - _disponibleDesde < esperaMinima) return;
             // Se usa la posición de la cabeza en lugar de OnTriggerEnter: funciona igual con teletransporte,
             // movimiento continuo, modo sentado y PC, sin exigir Rigidbody en el rig.
             if (_cabeza == null && Camera.main != null) _cabeza = Camera.main.transform;

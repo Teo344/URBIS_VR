@@ -421,6 +421,7 @@ namespace URBIS.HUD.Editor
             var umbral = Volumen("Accion_C06_CruzarUmbral", padre, centro + new Vector3(0, 0, -0.9f), new Vector3(1.6f, 2.4f, 0.6f), capa);
             var a2 = umbral.AddComponent<AccionCheckpoint>();
             a2.gestor = gestor; a2.estado = "C06"; a2.opcion = "dejar"; a2.activacion = AccionCheckpoint.Activacion.EntrarEnVolumen;
+            a2.esperaMinima = 3f; // está a 0,9 m del volumen de evacuar_ya: sin espera, salir del aula elegía C06 sin verlo
 
             // C01 · Pulsador de alarma junto a la puerta (muro interior, z = -7.855) = avisar y dar la alarma
             var pulsador = Seleccionable("Accion_C01_PulsadorAlarma", padre, new Vector3(-20.62f, 10.4f, -7.83f), Quaternion.identity, new Vector3(0.2f, 0.2f, 0.1f), capa);

@@ -138,8 +138,16 @@ namespace URBIS.HUD
             if (estado == null) return;
             ActualizarEstado(estado);
             ConstruirPanel(estado, opciones);
+            // También se notifica al cambiar una condición sin cambiar de checkpoint: solo un checkpoint nuevo toca los subtítulos.
+            if (gestor.EnCurso && estado == _ultimoEstado) return;
+            _ultimoEstado = gestor.EnCurso ? estado : null; // al volver al menú, el mismo checkpoint vuelve a contar como nuevo
+            // Las líneas pendientes del checkpoint anterior se descartan: el texto siempre corresponde a lo que pasa ahora.
+            _dialogos.Clear();
+            _restanteLinea = 0f;
             if (gestor.EnCurso && !string.IsNullOrWhiteSpace(estado.Dialogo)) EncolarDialogo(estado.Dialogo);
         }
+
+        EstadoFlujo _ultimoEstado;
 
         void AlElegir(ResultadoEleccion r)
         {
