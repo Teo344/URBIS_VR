@@ -35,8 +35,16 @@ namespace URBIS.NPC
         [Tooltip("Va en silla de ruedas: la animación la pone el Animator, no se genera el paso.")]
         public bool enSilla;
         public float distanciaMirar = 8f;
+        [Tooltip("Grados que hay que girar el modelo para que mire hacia su avance (180 si el FBX viene de espaldas).")]
+        public float giroModelo;
+
+        /// <summary>Parámetro del Animator con animaciones reales (Idle/Caminar): velocidad en m/s.</summary>
+        public static readonly int ParamVelocidad = Animator.StringToHash("Velocidad");
+        static readonly List<NpcUrbis> Todos = new List<NpcUrbis>();
 
         Animator _anim;
+        bool _usaClips;
+        float _bloqueado;
         Transform _camara;
         Vector3 _inicioPos;
         Quaternion _inicioRot;
@@ -49,9 +57,10 @@ namespace URBIS.NPC
 
         HumanPoseHandler _pose;
         HumanPose _hp;
-        Transform _cadera;
-        Vector3 _caderaPos;
-        Quaternion _caderaRot;
+        Vector3 _cuerpoPos;
+        Quaternion _cuerpoRot;
+        Transform _cadera, _hombroIzq, _hombroDer;
+        float _alturaCadera;
         readonly Dictionary<string, int> _musculos = new Dictionary<string, int>();
 
         public bool Caminando => _i < _camino.Count;
@@ -64,11 +73,16 @@ namespace URBIS.NPC
             _inicioPos = transform.position;
             _inicioRot = transform.rotation;
             _capaSuelo = ~LayerMask.GetMask("AccionesURBIS", "UI", "Ignore Raycast");
-            if (!enSilla && _anim.avatar != null && _anim.avatar.isHuman)
+            _usaClips = !enSilla && _anim.runtimeAnimatorController != null;
+            if (!enSilla && !_usaClips && _anim.avatar != null && _anim.avatar.isHuman)
             {
                 _pose = new HumanPoseHandler(_anim.avatar, transform);
+                _pose.GetHumanPose(ref _hp);
+                _cuerpoPos = _hp.bodyPosition; _cuerpoRot = _hp.bodyRotation;
                 _cadera = _anim.GetBoneTransform(HumanBodyBones.Hips);
-                _caderaPos = _cadera.localPosition; _caderaRot = _cadera.localRotation;
+                _hombroIzq = _anim.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                _hombroDer = _anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                _alturaCadera = _cadera.position.y - transform.position.y;
                 for (int m = 0; m < HumanTrait.MuscleCount; m++) _musculos[HumanTrait.MuscleName[m]] = m;
             }
             _fase = UnityEngine.Random.value * 10f;
@@ -76,6 +90,7 @@ namespace URBIS.NPC
 
         void OnEnable()
         {
+            Todos.Add(this);
             if (gestor == null) return;
             gestor.EstadoCambiado += AlCambiarEstado;
             gestor.JugadorReubicado += Reiniciar;
@@ -83,6 +98,7 @@ namespace URBIS.NPC
 
         void OnDisable()
         {
+            Todos.Remove(this);
             if (gestor == null) return;
             gestor.EstadoCambiado -= AlCambiarEstado;
             gestor.JugadorReubicado -= Reiniciar;
@@ -92,7 +108,7 @@ namespace URBIS.NPC
 
         public void Reiniciar()
         {
-            _camino.Clear(); _i = 0; _mirar = true;
+            _camino.Clear(); _i = 0; _mirar = true; _bloqueado = 0f;
             transform.SetPositionAndRotation(_inicioPos, _inicioRot);
         }
 
@@ -123,6 +139,10 @@ namespace URBIS.NPC
         void Update()
         {
             if (_camara == null && Camera.main != null) _camara = Camera.main.transform;
+            bool pausa = gestor != null && gestor.Pausada;
+            _anim.speed = pausa ? 0f : 1f;
+            if (pausa) return;
+
             float dt = Time.deltaTime;
             _ritmo = 0f;
 
@@ -136,12 +156,18 @@ namespace URBIS.NPC
                     _i++;
                     if (!Caminando) transform.position = new Vector3(meta.x, transform.position.y, meta.z);
                 }
+                else if (EsperarTurno(plano.normalized))
+                {
+                    _bloqueado += dt; // hace fila detrás de otro NPC
+                }
                 else
                 {
-                    pos += plano.normalized * paso;
+                    _bloqueado = 0f;
+                    Vector3 dir = RodearJugador(pos, plano.normalized);
+                    pos += dir * paso;
                     pos.y = Suelo(pos, meta.y);
                     transform.position = pos;
-                    Girar(plano, dt);
+                    Girar(dir, dt);
                     _ritmo = 1f;
                 }
             }
@@ -150,46 +176,100 @@ namespace URBIS.NPC
                 Vector3 hacia = _camara.position - transform.position; hacia.y = 0f;
                 if (hacia.sqrMagnitude < distanciaMirar * distanciaMirar && hacia.sqrMagnitude > 0.01f) Girar(hacia, dt);
             }
+            if (_usaClips) _anim.SetFloat(ParamVelocidad, _ritmo * velocidad, 0.15f, dt);
+        }
+
+        /// <summary>Otro NPC justo delante: se cede el paso por orden fijo y, tras 3 s, se sigue para no atascarse.</summary>
+        bool EsperarTurno(Vector3 dir)
+        {
+            Vector3 pos = transform.position;
+            if (_bloqueado > 3f) return false;
+            foreach (var o in Todos)
+                if (o != this && Delante(o.transform.position, pos, dir, 0.75f)
+                    && (!o.Caminando || Todos.IndexOf(o) < Todos.IndexOf(this))) return true;
+            return false;
+        }
+
+        /// <summary>Si el jugador está en el camino (a menos de 1.1 m por delante), se desvía hacia el lado contrario.</summary>
+        Vector3 RodearJugador(Vector3 pos, Vector3 dir)
+        {
+            if (_camara == null) return dir;
+            Vector3 v = ObjetivosRuta.Pies(_camara.position) - pos;
+            if (Mathf.Abs(v.y) > 1.2f) return dir;
+            v.y = 0f;
+            float d = v.magnitude;
+            if (d > 1.1f || d < 0.01f || Vector3.Dot(v / d, dir) < 0f) return dir;
+            Vector3 lado = Vector3.Cross(Vector3.up, dir);
+            float signo = Vector3.Dot(v, lado) > 0f ? -1f : 1f;
+            return (dir + lado * signo * 2f * (1f - d / 1.1f)).normalized;
+        }
+
+        static bool Delante(Vector3 otro, Vector3 pos, Vector3 dir, float distancia)
+        {
+            Vector3 v = otro - pos;
+            if (Mathf.Abs(v.y) > 1.2f) return false;
+            v.y = 0f;
+            return v.sqrMagnitude < distancia * distancia && Vector3.Dot(v.normalized, dir) > 0.5f;
         }
 
         void Girar(Vector3 dir, float dt)
         {
-            var obj = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            var obj = Quaternion.LookRotation(dir.normalized, Vector3.up) * Quaternion.Euler(0f, giroModelo, 0f);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, obj, 240f * dt);
         }
 
         /// <summary>Altura del piso bajo el personaje (sigue gradas y rampas); si no lo encuentra, se acerca a la del punto.</summary>
         float Suelo(Vector3 pos, float yMeta)
         {
-            if (Physics.Raycast(pos + Vector3.up * 1.0f, Vector3.down, out var h, 2.2f, _capaSuelo, QueryTriggerInteraction.Ignore))
+            // Desde poco más de un peldaño: así no "sube" a asientos ni mesas, pero sí sigue gradas y rampas.
+            if (Physics.Raycast(pos + Vector3.up * 0.4f, Vector3.down, out var h, 1.6f, _capaSuelo, QueryTriggerInteraction.Ignore))
                 return h.point.y;
             return Mathf.MoveTowards(pos.y, yMeta, velocidad * Time.deltaTime);
         }
 
         void LateUpdate()
         {
-            if (_pose == null) return;
+            if (_pose == null || (gestor != null && gestor.Pausada)) return;
             // SetHumanPose también recoloca la raíz: se guarda y restaura para que mande Update.
             Vector3 p = transform.position; Quaternion r = transform.rotation;
             _pose.GetHumanPose(ref _hp);
 
             float t = Time.time;
             _fase += Time.deltaTime * (_ritmo > 0f ? velocidad * 2.6f : 0f);
-            float s = Mathf.Sin(_fase), resp = Mathf.Sin(t * 1.6f + _inicioPos.x) * 0.02f;
+            float s = Mathf.Sin(_fase), c = Mathf.Cos(_fase), resp = Mathf.Sin(t * 1.6f + _inicioPos.x) * 0.02f;
             float paso = 0.35f * _ritmo;
 
+            // Valores neutros medidos en estos avatares: muslo 0.55 y rodilla 1 = pierna vertical; brazo 0.25 = colgando recto.
             M("Left Arm Down-Up", -0.55f + resp); M("Right Arm Down-Up", -0.55f + resp);
-            M("Left Arm Front-Back", 0.05f - s * paso * 0.8f); M("Right Arm Front-Back", 0.05f + s * paso * 0.8f);
-            M("Left Forearm Stretch", 0.75f); M("Right Forearm Stretch", 0.75f);
-            M("Left Upper Leg Front-Back", s * paso); M("Right Upper Leg Front-Back", -s * paso);
-            M("Left Lower Leg Stretch", 0.95f - Mathf.Max(0f, -s) * paso * 1.4f);
-            M("Right Lower Leg Stretch", 0.95f - Mathf.Max(0f, s) * paso * 1.4f);
+            M("Left Arm Front-Back", 0.25f - s * paso * 0.7f); M("Right Arm Front-Back", 0.25f + s * paso * 0.7f);
+            M("Left Forearm Stretch", 0.8f); M("Right Forearm Stretch", 0.8f);
+            M("Left Upper Leg Front-Back", 0.55f + s * paso); M("Right Upper Leg Front-Back", 0.55f - s * paso);
+            // La rodilla se dobla mientras la pierna avanza (cos > 0 = el muslo va hacia delante), no al ir hacia atrás.
+            M("Left Lower Leg Stretch", 1f - Mathf.Max(0f, c) * paso * 1.6f);
+            M("Right Lower Leg Stretch", 1f - Mathf.Max(0f, -c) * paso * 1.6f);
             M("Spine Front-Back", resp);
 
+            // El cuerpo se fija en su postura de reposo (si se relee cada frame, se acumula y sale disparado).
+            _hp.bodyPosition = _cuerpoPos; _hp.bodyRotation = _cuerpoRot;
             _pose.SetHumanPose(ref _hp);
             transform.SetPositionAndRotation(p, r);
-            // bodyPosition se acumula de un frame a otro: la cadera vuelve a su sitio original.
-            _cadera.SetLocalPositionAndRotation(_caderaPos, _caderaRot);
+            AlinearCuerpo();
+        }
+
+        /// <summary>
+        /// En estos FBX el marco "humano" del avatar y el del hueso de la cadera no coinciden, y la pose puede quedar
+        /// girada respecto a la raíz. Se mide hacia dónde apunta el pecho (con los hombros) y se gira la cadera para que
+        /// mire hacia donde mira el NPC, con la pelvis sobre la raíz.
+        /// </summary>
+        void AlinearCuerpo()
+        {
+            Vector3 hombros = _hombroDer.position - _hombroIzq.position; hombros.y = 0f;
+            if (hombros.sqrMagnitude < 1e-4f) return;
+            Vector3 pecho = Vector3.Cross(hombros, Vector3.up);
+            Vector3 deseado = transform.rotation * Quaternion.Euler(0f, -giroModelo, 0f) * Vector3.forward;
+            float angulo = Vector3.SignedAngle(pecho, deseado, Vector3.up);
+            _cadera.rotation = Quaternion.AngleAxis(angulo, Vector3.up) * _cadera.rotation;
+            _cadera.position = transform.position + Vector3.up * _alturaCadera;
         }
 
         void M(string nombre, float valor)

@@ -16,7 +16,61 @@ namespace URBIS.NPC.Editor
         const string Carpeta = "Assets/URBIS/Modelos/NPC/";
         const string RutaControlSilla = "Assets/URBIS/Modelos/Animaciones/AC_SillaRuedas.controller";
 
+        /// <summary>Aquí se sueltan FBX humanoides (p. ej. de Mixamo) con clips cuyo nombre contenga "idle" y "walk"/"camin".</summary>
+        public const string CarpetaClips = "Assets/URBIS/Modelos/Animaciones/NPC";
+        const string RutaControlNpc = "Assets/URBIS/Modelos/Animaciones/AC_NPC.controller";
+
         static Transform _puntos;
+        static RuntimeAnimatorController _controlNpc;
+
+        /// <summary>
+        /// Si hay clips de reposo y de caminar en <see cref="CarpetaClips"/>, los configura como humanoides en bucle
+        /// y crea un Animator con un blend por "Velocidad". Si no, devuelve null y los NPC usan la pose procedural.
+        /// </summary>
+        static RuntimeAnimatorController ControlAnimaciones()
+        {
+            if (!AssetDatabase.IsValidFolder(CarpetaClips)) return null;
+            AnimationClip reposo = null, caminar = null;
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { CarpetaClips }))
+            {
+                string ruta = AssetDatabase.GUIDToAssetPath(guid);
+                if (AssetImporter.GetAtPath(ruta) is ModelImporter mi)
+                {
+                    bool cambiar = mi.animationType != ModelImporterAnimationType.Human;
+                    var clips = mi.clipAnimations.Length > 0 ? mi.clipAnimations : mi.defaultClipAnimations;
+                    foreach (var c in clips)
+                        if (!c.loopTime || !c.lockRootRotation || !c.lockRootHeightY)
+                        {
+                            c.loopTime = true;
+                            c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true; // la posición la pone NpcUrbis
+                            cambiar = true;
+                        }
+                    if (cambiar)
+                    {
+                        mi.animationType = ModelImporterAnimationType.Human;
+                        mi.clipAnimations = clips;
+                        mi.SaveAndReimport();
+                    }
+                }
+                foreach (var o in AssetDatabase.LoadAllAssetsAtPath(ruta))
+                {
+                    if (!(o is AnimationClip clip) || clip.name.StartsWith("__preview") || !clip.humanMotion) continue;
+                    string n = (System.IO.Path.GetFileNameWithoutExtension(ruta) + " " + clip.name).ToLowerInvariant();
+                    if (reposo == null && n.Contains("idle")) reposo = clip;
+                    else if (caminar == null && (n.Contains("walk") || n.Contains("camin"))) caminar = clip;
+                }
+            }
+            if (reposo == null || caminar == null) return null;
+
+            AssetDatabase.DeleteAsset(RutaControlNpc);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(RutaControlNpc);
+            ctrl.AddParameter("Velocidad", AnimatorControllerParameterType.Float);
+            ctrl.CreateBlendTreeInController("Movimiento", out var arbol);
+            arbol.blendParameter = "Velocidad";
+            arbol.AddChild(reposo, 0f);
+            arbol.AddChild(caminar, 1.25f);
+            return ctrl;
+        }
 
         [MenuItem("URBIS/NPC/Colocar en escena")]
         public static void Colocar()
@@ -24,6 +78,11 @@ namespace URBIS.NPC.Editor
             var gestor = Object.FindAnyObjectByType<GestorSesion>();
             var rutas = Object.FindAnyObjectByType<ObjetivosRuta>();
             if (gestor == null || rutas == null) { Debug.LogError("[ConstructorNPC] Falta GestorSesion u ObjetivosRuta en la escena."); return; }
+
+            _controlNpc = ControlAnimaciones();
+            Debug.Log(_controlNpc != null
+                ? "[ConstructorNPC] Usando animaciones de " + CarpetaClips
+                : "[ConstructorNPC] Sin animaciones Idle/Caminar en " + CarpetaClips + ": se usa la pose procedural.");
 
             var viejo = GameObject.Find("NPC");
             if (viejo != null) Undo.DestroyObjectImmediate(viejo);
@@ -67,6 +126,9 @@ namespace URBIS.NPC.Editor
 
             // Estudiante de la fila del fondo: evacúa con el grupo
             var estudiante = Npc(raiz, "NPC_06_Estudiante", -24.2f, 9f, -0.75f, 180f, gestor, rutas);
+            // Su FBX viene de espaldas (+z hacia atrás): sin esto camina hacia atrás.
+            estudiante.giroModelo = 180f;
+            estudiante.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
             var e6 = Paso(estudiante, "C06", false, pasilloF1, reunion4);
             e6.porRuta = true;
 
@@ -107,6 +169,14 @@ namespace URBIS.NPC.Editor
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // Quest: sin sombras de personajes
             var npc = go.AddComponent<NpcUrbis>();
             npc.gestor = gestor; npc.rutas = rutas;
+
+            // Cuerpo sólido: el jugador (CharacterController) no lo atraviesa. Rigidbody cinemático porque se mueve por código.
+            var cap = go.AddComponent<CapsuleCollider>();
+            cap.center = new Vector3(0f, 0.85f, 0f); cap.height = 1.7f; cap.radius = 0.25f;
+            var rb = go.AddComponent<Rigidbody>();
+            rb.isKinematic = true; rb.useGravity = false;
+
+            if (_controlNpc != null) anim.runtimeAnimatorController = _controlNpc;
             return npc;
         }
 
@@ -130,6 +200,8 @@ namespace URBIS.NPC.Editor
             }
             var anim = npc.GetComponent<Animator>();
             anim.runtimeAnimatorController = ctrl;
+            var cap = npc.GetComponent<CapsuleCollider>(); // la silla ocupa más que una persona de pie
+            cap.center = new Vector3(0f, 0.65f, 0.2f); cap.height = 1.3f; cap.radius = 0.4f;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
             var silla = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/URBIS/Modelos/Mobiliario/MOB_SillaRuedas.fbx");

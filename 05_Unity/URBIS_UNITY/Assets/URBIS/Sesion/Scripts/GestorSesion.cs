@@ -168,6 +168,8 @@ namespace URBIS.Sesion
         void Update()
         {
             if (EnCurso && !Motor.Pausada) _tiempoActivo += Time.deltaTime;
+            // Todo el audio de la escena (alarma, fuego, extintor) se congela con la pausa; no hay sonidos de menú.
+            AudioListener.pause = Pausada;
         }
 
         // ---------------------------------------------------------------- acciones públicas
@@ -220,7 +222,6 @@ namespace URBIS.Sesion
             PausaSilenciosa = !mostrarMenu;
             Motor.Pausar();
             ActualizarCrecimientoFuego();
-            if (alarma != null && alarma.sonido != null) alarma.sonido.Pause();
             _registro?.Evento(_tiempoActivo, Motor.Actual?.Id, "pausa", null, null, mostrarMenu ? null : "mapa");
             if (menu != null && mostrarMenu) menu.MostrarPausa();
             alPausar?.Invoke();
@@ -233,7 +234,6 @@ namespace URBIS.Sesion
             PausaSilenciosa = false;
             Motor.Reanudar();
             ActualizarCrecimientoFuego();
-            if (alarma != null && alarma.Activa && alarma.sonido != null) alarma.sonido.UnPause();
             _registro?.Evento(_tiempoActivo, Motor.Actual?.Id, "reanudar", null, null, null);
             alReanudar?.Invoke();
             PausaCambiada?.Invoke(false);
